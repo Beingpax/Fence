@@ -77,9 +77,9 @@ Owner: Prakash Joshi Pax (`Beingpax`). Branch `main`.
   Not yet built or seen running.
 - **Settings follows macOS's own settings layout** (rebuilt 26 Nov 2026, after the user
   found the playful version badly spaced). Titled groups (General, Nudges, Previews, How
-  blocking works, Setup) of rows on white rounded cards with inset hairline dividers;
-  13 pt text, rows about 38 pt tall, mini system switches, small push buttons; spacing in
-  `SettingsMetrics` (groups 22 apart, title to card 7, rows 12 by 9). No mascot.
+  blocking works, Setup) of rows on VoiceInk's frosted cards with inset hairline dividers;
+  13 pt text, rows about 38 pt tall, small system switches, small glass buttons; spacing in
+  `SettingsMetrics` after VoiceInk's (groups 22 apart, title to card 8, rows 14 / 10 by 7). No mascot.
   **Permissions appear only while one still needs doing**, in a "Needs your attention"
   group at the top; allowed ones aren't listed at all. Explanations are hover tooltips.
   The shared playful pieces (`PlayType`, `paperCard`, `MascotCard`, `PaperSwitch`,
@@ -137,10 +137,11 @@ Owner: Prakash Joshi Pax (`Beingpax`). Branch `main`.
   rule, site or app, URL, window title, visit number, the feeling, what they wrote, and the
   outcome (`closed`, `break` for "I need it" access, `dismissed`, `left_early`, `open`). The schema is plain so it can be queried
   from a terminal later; the `daily` view sums each day. Both processes write to it (WAL
-  mode). The pause is one version every time (see "The pause"): Close appears once an answer
-  is picked; words are optional for a feeling and 20 are required for "I need it"
-  (`UrgeReason.minimumWords`). Feelings needed 10 until later on 26 Nov 2026: the user
-  removed them because closing is the behaviour Fence wants, so it must cost nothing. The **Journal** sidebar
+  mode). The pause is one version every time (see "The pause"): **picking a feeling opens its
+  screen with Close ready and nothing to write**; only "I need it" asks for 20 words
+  (`UrgeReason.minimumWords`). Feelings needed 10 words, then had an optional field, until
+  27 Nov 2026: the user removed both because closing is the behaviour Fence wants, so it
+  must cost nothing: friction for the way in, none for the way back. The **Journal** sidebar
   section (`UI/Main/JournalView.swift`, teal tile) shows two weeks of "pulls" as bars, a few
   fact pills and one summary card per day showing **only where and why** (pills, most
   frequent first): no pull count, no turned-back count, no counts on the pills and no hour
@@ -150,13 +151,32 @@ Owner: Prakash Joshi Pax (`Beingpax`). Branch `main`.
   no streaks or scores. The user rejected
   two ideas: a "Back to work" button after closing, and if-then plans in
   the person's own words. Don't add either without asking. Not yet built or seen running.
-- **The sidebar is Fence's own and stays exactly as on `main`** (26 Nov 2026, the user's
-  call after it was changed twice): a Liquid Glass panel (`.glassEffect(.regular)`) pinned to
-  the window's leading edge, full height, with only its trailing corners rounded; the
-  selected row uses `unemphasizedSelectedContentBackgroundColor`; section tiles are system
-  orange, indigo, teal (Journal) and gray; the count badge is the accent colour. It is an exception to the
-  palette rules. Don't flatten it to cream, swap it for `NSVisualEffectView` materials, or
-  float it inset like the system sidebar.
+- **The look follows VoiceInk** (9 Dec 2026, the user's call: appearance only, no new
+  features). Colours, window background, sidebar, page headers, spacing, buttons and
+  selection were taken from `/Users/beingpax/VoiceInk` (`DesignSystem/`, `AppSidebar.swift`,
+  `AppScreenHeader`). The coral "Sorbet" palette is gone; see "The design language". Older
+  notes in this file that say "coral", "mint" or "cream" now mean `Palette.accent`,
+  `Palette.positive` and the window background. Not yet built or seen running.
+- **The HTML studies are gone from the repo** (9 Dec 2026, the user's call). `Studies/`
+  (palette, dashboard, mascot and character comparisons) is only in git history now; notes
+  that cite a `Studies/*.html` file refer to that history.
+- **Every surface is VoiceInk's** (9 Dec 2026, the user's main focus): the window
+  (`AppWindowBackground`, sidebar material plus a window-colour wash), the sidebar, the
+  block editor's sliding panel (`SlidingPanel`, after VoiceInk's `SidePanel`: sidebar
+  material with a dark-mode shade, leading corners 14, a hairline down the leading edge, a
+  soft shadow, a smooth 0.34 s slide with no bounce), every sheet (`AppSheetBackground`,
+  after VoiceInk's `SheetSurface`: window material under the frosted card fill) and
+  onboarding (`OnboardingBackground`, sidebar material and shade). Cards everywhere, the
+  editor's included, are VoiceInk's grouped card. `VisualEffect` stays `.active`, as in
+  VoiceInk, so nothing goes flat grey when the window loses focus. The old Liquid Glass
+  panel and cream fills are gone; Liquid Glass remains only on buttons and the editor's
+  floating close circle.
+- **The sidebar is VoiceInk's** (9 Dec 2026, replacing the Liquid Glass panel of 26 Nov):
+  the `.sidebar` `NSVisualEffectView` material with a dark-mode shade, full height, trailing
+  corners rounded 14 with a hairline down the trailing edge, and a strip under the traffic
+  lights that drags the window. Rows are 38 tall; the selected row fills with the accent
+  colour and its title turns white and semibold. Section tiles stay system orange, indigo,
+  teal (Journal) and gray. No search field: that's a feature, not appearance.
 - **The block editor was redesigned on 26 Nov 2026** (the user found it "too bad" and asked
   for a complete redesign: bold, playful, clean, easy, macOS 26 glass). Still the trailing
   sliding panel (now 440 wide), one column in the order people think: a 60 pt badge (click
@@ -306,13 +326,26 @@ xcodebuild -project Fence.xcodeproj -scheme Fence -configuration Debug -destinat
 - Real test: switch on a block listing `instagram.com` or `youtube.com/shorts`, then open it in Safari or Chrome. The pause should cover the screen within about a quarter of a second of pressing Return, usually before the page has loaded.
 - Fence requests Accessibility for window titles and browser addresses.
 - **Signing is load-bearing for permissions.** `DEVELOPMENT_TEAM = V6J6A3VWY2` is set on both configurations, so builds are signed with a real identity. Do not let this fall back to ad-hoc. macOS keys TCC grants to the designated requirement, and an ad-hoc signature puts the binary's `cdhash` in that requirement, so **every rebuild silently voids the Accessibility grant** and the app reports "not granted" while System Settings still shows it enabled. Verify with `codesign -d -r- <app>`: the requirement must name the certificate, not a `cdhash`. If a grant ever does go stale, `tccutil reset Accessibility com.prakashjoshipax.Fence.dev` (or the release ID) and grant it again.
+- **The helper runs only while a block needs it** (27 Nov 2026, the user's call):
+  switched on (a schedule waiting for its hours or a timed run included) or locked, with
+  something on its list (`Block.needsHelper`). It stays *registered* once setup allows it,
+  so switching a block on never brings macOS's "background item added" notice back, but
+  it *runs* only on demand. The helper exits 0 once nothing has needed it for 2 minutes
+  (`helperIdleLimit`, the same wait as SelfControl's helper), never
+  during a pause, "I need it" access or a card (`leaveIfIdle`); the plist's `KeepAlive` is
+  `SuccessfulExit = false`, so launchd leaves a clean exit down and still brings back a
+  crash or a kill. The dashboard starts it with `launchctl kickstart`
+  (`EnforcementService.start`) whenever a block needs it and it isn't running, at most
+  every 5 s, and calls it offline only after 10 s of trying. The menu bar app itself keeps
+  running either way: it's the ◎ icon.
 - **Real pauses come from the background helper, not the app Xcode runs.** The
-  `--enforcement-agent` process is a `KeepAlive` launch agent that owns the monitor, so
+  `--enforcement-agent` process is a launch agent that owns the monitor, so
   after a rebuild it kept enforcing with the old code for hours (26 Nov 2026: previews showed
   the new pause, real pauses the old one, and the journal stayed empty). It now restarts
   itself: `AppModel.restartIfReplaced` compares `ExecutableStamp` (inode, size, modification
   date) every 5 s and exits once the new executable has been stable for 4 s, with no pause
-  on screen and no "I need it" access running; launchd relaunches it on the new build. To
+  on screen and no "I need it" access running, with `EX_TEMPFAIL` so launchd relaunches it
+  on the new build (0 if no block needs it, so it stays down). To
   restart it by hand: `launchctl kickstart -k gui/$UID/com.prakashjoshipax.Fence.dev.enforcement` (Debug).
   The dashboard also checks the helper (`replaceStaleHelper`): one running another copy of
   Fence (Xcode's build folder against /Applications) or started before this copy was built
@@ -333,9 +366,10 @@ xcodebuild -project Fence.xcodeproj -scheme Fence -configuration Debug -destinat
    within 10 s yourself: a reward, a
    "Before the pause" row in the Journal, no pause. Stay 10 s: the pause should cover
    every display. Come back within 2 minutes of leaving: straight to the pause. After one 5 s breath the six answers
-   appear; there is no Close yet. Pick a feeling and Close appears at once, words optional
-   (Return works too); it closes only the tab, then shows the reward. The back button in the
-   panel's top-right corner returns to the answers. Each pause should appear on the Journal
+   appear; there is no Close yet. Pick a feeling: its screen shows one line and Close, with
+   nothing to write, and stays until Close is pressed. Close closes only the tab, then shows
+   the reward. After "I need it", Close is there straight away too, and the back button in
+   the panel's top-right corner returns to the answers. Each pause should appear on the Journal
    page and in `journal.sqlite`. "I need it" is always there: write 20 words, pick 2 or 5
    minutes, and wait 15 s for access to the matched rule. The countdown has no buttons. A
    repeat reach looks the same, with different words. Check the wallpaper matches the
@@ -422,7 +456,7 @@ Rules that are easy to get wrong, and are covered by the tests:
 
 ## Product decisions (don't relitigate without asking)
 
-- **Onboarding creates the first block** from the user's choices. Add Block opens a blank editor.
+- **Onboarding creates the first block** from the user's choices **and switches it on** (27 Nov 2026, the user's call; `completeOnboarding` uses `store.setEnabled`, so its lock engages). Add Block opens a blank editor, and new blocks from it start off.
 - **The app picker is in-app.** `InstalledApps` scans the application folders once, off the
   main actor, and caches icons. Don't send people to an open panel.
 - **Explicit lists contain websites, paths and apps.** Only a matching rule can raise the pause.
@@ -608,41 +642,40 @@ Fence/
 ### The design language
 Translucent chrome, depth from material weight rather than shadows, and generous spacing. Three rules hold it together.
 
-1. **"Sorbet": coral and mint on warm cream; marigold is the mascot's alone.** Chosen by
-   the user on 25 Nov 2026 from `Studies/palette-compare.html` (five playful directions,
-   three real screens each, beside the mascot), after rejecting paper/ink/marigold and then
-   every calm muted option (pine, evergreen, lake, harbor) as not playful enough.
-   **Coral** (`Paper.coral`, #F4573F light / #FF8574 dark, `Paper.onCoral` on top) is the
-   main colour: primary buttons, selection, progress, tags, badges, focus rings.
-   `Paper.coralText` is a deeper coral for small text like the step label. **Mint**
-   (`Paper.mint`, #17A877 / #45D9A6) means done and nothing else: allowed permissions, the
-   Active tag, the Dashboard's active dot. Neutrals carry the rest: cream background
-   #FFF6EE, white cards, warm near-black text. Light-mode fills are a shade deeper than the
-   study swatches so white text on them keeps its contrast. Rules the user set:
-   - **Two colours, not a rainbow.** The study's rainbow icons and chunky buttons were
-     options, not part of the choice.
+1. **VoiceInk's palette** (9 Dec 2026, the user's call, replacing coral-on-cream "Sorbet"),
+   in `Palette` (`UI/DesignSystem.swift`). **Accent** is the system accent colour (the
+   AccentColor asset is empty, as in VoiceInk, so it's blue by default): primary buttons,
+   selection, progress, tags, badges. `accentSolid` is VoiceInk's dashboard blue (#3043FF,
+   #4252FF dark) for big fills with white text: the "now" tile, timeline bars, the week
+   calendar. **Positive** (system green) means done. Neutrals carry the rest: the window is
+   the sidebar material with a 50% window-colour wash (`AppWindowBackground`), cards are
+   VoiceInk's frosted grouped cards (white 80% / #3A3A3C 60%, a 9% hairline, a 5% shadow in
+   light mode, radius 20; `paperCard()`), text is `labelColor`.
    - **Marigold only on the mascot** (`MascotPalette`). Never on buttons, tiles or labels.
-   - **No black fills** for buttons or tiles. Neutral tiles use `Paper.tile`.
-   - **The system accent colour only on switches** and pick controls.
-   - A finished permission shows a mint check tile; **no "Done" badge** beside it.
-   - No tinted washes behind whole cards, no gradients, no indigo or violet.
-   **Dark mode:** shadows don't read on dark paper, so depth comes from a wider
-   background-to-card step and a stronger hairline (white 13% vs black 9%). Anything with
-   its own dark fill (the pause preview) gets a light edge. Sidebar tiles always draw a
-   white icon, so the Dashboard tile uses the light-mode coral in both modes.
+   - A finished permission shows a green check tile; **no "Done" badge** beside it.
+   - Solid fallbacks under Reduce Transparency, a stronger hairline under Increase Contrast.
+   - **Buttons are VoiceInk's Liquid Glass capsules**: `fenceProminent` and `PillButtonStyle`
+     are `.glassProminent` in the accent colour, `fenceSoft` and `SoftPillButtonStyle` are
+     `.glass`, `FloatingButtonStyle` picks one of them (large in onboarding). They're
+     `PrimitiveButtonStyle`s, so size comes from `controlSize`.
 2. **Controls are Fence's own**, in `UI/Design/Controls.swift`: `SegmentedSelector`,
    `FenceSwitch`, `OptionCard`, `TimeField`, `NumberStepper`, `DayPicker`, `Chip`,
    `FenceTextField`, and the `fenceProminent` / `fenceSoft` button styles. Reach for these
-   before a stock control, so the app reads as one thing.
+   before a stock control, so the app reads as one thing. Settings uses small system
+   switches, as VoiceInk does.
 3. **Structure comes from `Panel` and `PanelRow`**, not `Form`, except in onboarding and
    the Dashboard (playful paper cards from `UI/Design/Playful.swift`) and Settings
    (macOS-style grouped rows in `SettingsView.swift`).
-4. **Page titles are `PageHeader`, inside the content.** Never use a `.principal` toolbar
-   item: macOS 26 renders it as a capsule floating in the middle of the title bar. The
-   title bar is for window controls and the one primary action.
-5. **The sidebar is hand-built** from `SidebarRow`, not `List(selection:)`. The stock
-   sidebar style paints a solid accent capsule and renders SF Symbols in multicolour,
-   neither of which matches anything else here. Each section carries its own tint.
+4. **Pages use `PageScaffold`** (VoiceInk's `AppScreenHeader` layout): a pinned
+   `PageHeader` with a bold `.largeTitle` named like the sidebar item (Blocks, Journal,
+   Settings), the page's status and actions on its trailing side, 40 tall, 24 at the sides,
+   20 above and 12 below; then the scrolling content in the same centred 1,100 pt column
+   (`PageLayout`), 6 below the header, 22 between sections. The Dashboard has no title,
+   like VoiceInk's: 24 at the sides, 28 at the top, 18 between tiles. Pages start below the
+   title bar; only the sidebar and the editor panel run under it. Never use a `.principal`
+   toolbar item: macOS 26 renders it as a capsule floating in the middle of the title bar.
+5. **The sidebar is hand-built** from `SidebarRow`, not `List(selection:)`, after VoiceInk's
+   `AppSidebar`. Each section carries its own tint on its icon tile.
 
 The pause is a photograph, not a material, so it needs neither. The nudge card uses
 `NotificationGlass` (`NSGlassEffectView`), the same surface macOS draws notification banners on,
@@ -713,22 +746,25 @@ relitigate them without asking:
   the way: rippling rings, a glass orb with orbiting motes, and several organic blobs
   (opaque, foggy, then a translucent drop the user hated). When it ends, the orb grows into the question panel
   (`matchedGeometryEffect`), the question reveals, and the answer chips arrive one after
-  another: all six, in a 3 × 2 grid. **The question must be answerable by the chips.** It is "What's pulling you
-  here?": the chips name a state ("I'm bored", "This is hard"), so the earlier "What were
-  you hoping it would give you?" asked for a reward and left every answer reading like a
-  non-sequitur. The question asks what prompted the reach. Each chip has a short label and
-  a symbol, with a longer description on hover. Choosing a chip replaces the question with its
-  answer, with a what, why or how prompt (`UrgeReason.prompt`) and a field that's
-  optional for a feeling and needs `UrgeReason.minimumWords` (20) for "I need it":
-  friction on the way in, none on the way back.
-  The solid white close button sits outside the panel and is **not offered during the
-  breath or the question** (the user's call, 26 Nov 2026, over keeping it always
-  available); it fades in as soon as a feeling is picked, and Return in the field closes.
+  another: all six, in a 3 × 2 grid. **The question must be answerable by the chips.** It is "What brought
+  you here?" (30 Nov 2026): the chips are what people say about a reach ("Just habit",
+  "Killing time"). "What were you hoping it would give you?" asked for a reward, and
+  "What's pulling you here?" didn't fit "Killing time". The question asks what prompted the
+  reach. Each chip has a short label and
+  a symbol, with a longer description on hover. **Choosing an answer opens its screen with
+  Close ready** (27 Nov 2026, the user's call): for a feeling, the tile, a title and one line on
+  what would help more, and **no field, nothing to write**. The screen stays until the person
+  presses Close: closing is their own final say, and nothing moves on without it. A version
+  that closed the moment a feeling was picked was rejected the same day. Only "I need it" has
+  a field: its prompt (`UrgeReason.prompt`) needs `UrgeReason.minimumWords` (20) before the
+  access buttons work. Friction on the way in, none on the way back. The solid white close
+  button sits outside the panel and is **not offered during the breath or the question**;
   "Pick a different answer" returns to the chips.
 - **Neutral glass and white action buttons.** The frosted panel has a dark wash for readability.
   The access choices and close action use white capsules with dark text. The feeling choices
   use translucent cards with white labels. Their icons use the same solid system-colour tiles as the sidebar's
-  (`SidebarIconTile`, which now takes a `size`): yellow, indigo, orange, teal, pink, green.
+  (`SidebarIconTile`, which now takes a `size`): indigo habit, pink what's new, yellow
+  killing time, teal break, orange avoiding a task, green I need it.
   Tinted, semi-transparent circles were rejected. The user rejected fully
   colour-coded chips, white-only symbols, and the teal/orange/purple tints in Settings.
   Settings and Dashboard panels stay neutral.
@@ -737,16 +773,24 @@ relitigate them without asking:
   Text that changes in place (the hover line) uses `SwapText`: the old
   words fully dissolve before the new ones rise in. A crossfade that showed both at once
   was rejected.
-  Naming the craving weakens it. `UrgeReason` lists them in the person's own words:
-  bored, drained, this is hard, anxious, alone, I need it. Keep it to these six: "On
-  autopilot", "Just checking" and "I'm waiting" were added and removed the same day
-  (26 Nov 2026); the user finds the six cover it and doesn't want more options or
-  categories.
-- **Every answer closes it, except one.** Each craving gets a line on what would meet it
-  better than the feed (a stretch, rest, a tiny step, writing it down, a real person),
-  and the only button closes the tab once they've written why. The person does the better
-  thing themselves; the user explicitly didn't want in-app timers for these. The one form is
-  the written reason, which feeds the journal.
+  Naming the reason weakens the pull. `UrgeReason` lists them as people actually say them
+  mid-task: **Just habit, Seeing what's new, Killing time** (a build, a download, a
+  meeting), **Earned a break, Avoiding a task, I need it** (raw values `habit`, `checking`,
+  `waiting`, `rest`, `avoiding`, `needed`). Replaced the mood list (bored, drained, this is
+  hard, anxious, alone) on 30 Nov 2026 at the user's request: "drained" and "alone" aren't
+  why someone opens a feed between two tasks; bored and anxious folded into waiting,
+  seeing what's new and avoiding a task. Only habit says "Just": "Just checking", "Just
+  waiting", "Just a break" and "Putting it off" were tried the same day and rejected as
+  repetitive or unclear. Keep it to six, no extra options or categories. Every
+  answer's screen and its turning-back lines (`PauseCopy.turnedBackBecause`) must be about
+  that answer alone. Old journal rows with the retired values read back with no answer.
+- **Every answer leads to Close, except one.** Each answer's screen names what would serve
+  it better than the feed (habit: pick up where you were; what's new: pick a time to look;
+  killing time: stretch or plan the next step; a break: a real one, away from screens;
+  avoiding a task: the smallest next step),
+  and Close closes the tab; the reward follows. The person does the better thing
+  themselves; the user explicitly didn't want in-app timers for these. The only writing is
+  "I need it"'s reason, which feeds the journal.
 - **"I need it" opens one site, never the block.** It's always one of the six answers,
   asks what for in 20 words, then offers 2 or 5 minutes of access after a 15-second wait
   (`AccessPlan`). The countdown uses the same frosted panel and

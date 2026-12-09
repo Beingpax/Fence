@@ -4,7 +4,7 @@ import SwiftUI
 /// Onboarding's tour: Fence acted out inside setup's own window, one guided step at a time.
 ///
 /// The window becomes a browser. A guide card says what will happen, how, and what to do
-/// next; a coral pointer marks where to click or swipe; and Fence answers the way it really
+/// next; a accent pointer marks where to click or swipe; and Fence answers the way it really
 /// would, with the real card drawing and copy and the real pause view on today's photo.
 /// Nothing runs on a clock: every step waits for the person (26 Nov 2026, the user's call;
 /// a first version let the heads-up's ten seconds run out on their own). Nothing is
@@ -128,7 +128,7 @@ struct OnboardingTour: View {
 
     // MARK: Pointers
 
-    /// Coral labels that say exactly where to act: beside the card, and under the tab's ×.
+    /// Accent labels that say exactly where to act: beside the card, and under the tab's ×.
     @ViewBuilder
     private var pointers: some View {
         if scene == .headsUp, card != nil {
@@ -200,8 +200,8 @@ struct OnboardingTour: View {
                 ) {
                     VStack(alignment: .leading, spacing: 9) {
                         PauseStepLine(number: 1, title: "Breathe", why: "Urges rise and fade. One breath is often enough.")
-                        PauseStepLine(number: 2, title: "Name the pull", why: "Putting a feeling into words loosens its grip.")
-                        PauseStepLine(number: 3, title: "Turn back", why: "One click. The right choice should also be the easy one.")
+                        PauseStepLine(number: 2, title: "Name the pull", why: "Habit? Killing time? Avoiding a task? Seeing why loosens its grip.")
+                        PauseStepLine(number: 3, title: "Close the tab", why: "One click, and it’s your call. Nothing to write.")
                     }
                     .padding(.bottom, 4)
                     Button("Show me") { startPause() }
@@ -213,7 +213,7 @@ struct OnboardingTour: View {
                 TourGuide(
                     step: 5,
                     title: "That’s the whole pause",
-                    text: "For real, the tab closes now. Your words stay on this Mac, so later you can see what really pulls you, and when."
+                    text: "For real, the tab closes now. What pulled you stays on this Mac, so later you can see what really pulls you, and when."
                 ) {
                     HStack(spacing: 8) {
                         if !sawCheer {
@@ -255,11 +255,11 @@ struct OnboardingTour: View {
                 Text("Exit tour")
             }
             .font(PlayType.rounded(12, .bold))
-            .foregroundStyle(scene == .pause ? Color.white : Paper.ink)
+            .foregroundStyle(scene == .pause ? Color.white : Palette.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Capsule(style: .continuous).fill(scene == .pause ? Color.white.opacity(0.16) : Paper.tile))
-            .overlay(Capsule(style: .continuous).strokeBorder(scene == .pause ? Color.white.opacity(0.2) : Paper.hairline, lineWidth: 1))
+            .background(Capsule(style: .continuous).fill(scene == .pause ? Color.white.opacity(0.16) : Palette.tile))
+            .overlay(Capsule(style: .continuous).strokeBorder(scene == .pause ? Color.white.opacity(0.2) : Palette.hairline, lineWidth: 1))
         }
         .buttonStyle(SquishButtonStyle())
         .keyboardShortcut(.cancelAction)
@@ -350,7 +350,7 @@ private struct TourGuide<Actions: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("\(step) of 5")
                 .font(PlayType.rounded(11, .bold))
-                .foregroundStyle(Paper.coralSolid)
+                .foregroundStyle(Palette.accentSolid)
             Text(title)
                 .font(PlayType.rounded(17, .bold))
                 .foregroundStyle(.white)
@@ -395,9 +395,9 @@ private struct PauseStepLine: View {
         HStack(alignment: .top, spacing: 9) {
             Text("\(number)")
                 .font(PlayType.rounded(11, .heavy))
-                .foregroundStyle(Paper.onCoralSolid)
+                .foregroundStyle(Palette.onAccentSolid)
                 .frame(width: 20, height: 20)
-                .background(Circle().fill(Paper.coralSolid))
+                .background(Circle().fill(Palette.accentSolid))
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(PlayType.rounded(13, .bold))
@@ -415,7 +415,7 @@ private struct PauseStepLine: View {
 /// the pause's own words.
 private struct PauseHint: View {
     var body: some View {
-        Text("Breathe, name the pull, and you’re free to go.")
+        Text("Breathe, pick what pulled you, then close the tab.")
             .font(PlayType.rounded(12, .semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
@@ -426,7 +426,7 @@ private struct PauseHint: View {
     }
 }
 
-/// A coral label pointing at the thing to act on, nudging gently towards it.
+/// A accent label pointing at the thing to act on, nudging gently towards it.
 private struct PointerLabel: View {
     let text: String
     let arrow: String
@@ -444,11 +444,11 @@ private struct PointerLabel: View {
                 .font(PlayType.rounded(13, .bold))
             if !arrowLeading { arrowImage }
         }
-        .foregroundStyle(Paper.onCoralSolid)
+        .foregroundStyle(Palette.onAccentSolid)
         .padding(.horizontal, 13)
         .padding(.vertical, 8)
-        .background(Capsule(style: .continuous).fill(Paper.coralSolid))
-        .shadow(color: Paper.coralSolid.opacity(0.35), radius: 10, y: 4)
+        .background(Capsule(style: .continuous).fill(Palette.accentSolid))
+        .shadow(color: Palette.accentSolid.opacity(0.35), radius: 10, y: 4)
         .offset(x: isVertical ? 0 : (nudged ? 6 : 0), y: isVertical ? (nudged ? -5 : 0) : 0)
         .onAppear {
             guard !reduceMotion else { return }
@@ -469,10 +469,10 @@ private struct GuideButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(PlayType.rounded(12, .bold))
-            .foregroundStyle(isPrimary ? Paper.onCoralSolid : .white)
+            .foregroundStyle(isPrimary ? Palette.onAccentSolid : .white)
             .padding(.horizontal, 13)
             .padding(.vertical, 7)
-            .background(Capsule(style: .continuous).fill(isPrimary ? Paper.coralSolid : Color.white.opacity(0.14)))
+            .background(Capsule(style: .continuous).fill(isPrimary ? Palette.accentSolid : Color.white.opacity(0.14)))
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(response: 0.22, dampingFraction: 0.6), value: configuration.isPressed)
     }
@@ -541,9 +541,9 @@ private struct FakeBrowser: View {
     var body: some View {
         VStack(spacing: 0) {
             toolbar
-            Rectangle().fill(Paper.hairline).frame(height: 1)
+            Rectangle().fill(Palette.hairline).frame(height: 1)
             ZStack {
-                Paper.background
+                Palette.background
                 if showsFeed {
                     Feed().transition(.opacity)
                 } else {
@@ -551,7 +551,7 @@ private struct FakeBrowser: View {
                 }
             }
         }
-        .background(Paper.background)
+        .background(Palette.background)
     }
 
     private var toolbar: some View {
@@ -562,18 +562,18 @@ private struct FakeBrowser: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 16, height: 16)
-                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(showsFeed ? Paper.ink : Paper.coralSolid))
+                    .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(showsFeed ? Palette.ink : Palette.accentSolid))
                 Text(showsFeed ? "Instagram" : "Start Page")
                     .font(PlayType.rounded(12, .semibold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                 Spacer(minLength: 6)
                 if showsFeed {
                     Button(action: onCloseTab) {
                         Image(systemName: "xmark")
                             .font(.system(size: 9, weight: .black))
-                            .foregroundStyle(highlightsClose ? Paper.onCoralSolid : Paper.ink.opacity(0.6))
+                            .foregroundStyle(highlightsClose ? Palette.onAccentSolid : Palette.ink.opacity(0.6))
                             .frame(width: 20, height: 20)
-                            .background(Circle().fill(highlightsClose ? Paper.coralSolid : Paper.tile))
+                            .background(Circle().fill(highlightsClose ? Palette.accentSolid : Palette.tile))
                             .overlay { if highlightsClose { Pulse(shape: Circle()) } }
                     }
                     .buttonStyle(SquishButtonStyle())
@@ -584,8 +584,8 @@ private struct FakeBrowser: View {
             .padding(.leading, 10)
             .padding(.trailing, 6)
             .frame(width: 190, height: 30)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Paper.card))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Paper.hairline, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Palette.card))
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
 
             // The address.
             HStack(spacing: 6) {
@@ -594,10 +594,10 @@ private struct FakeBrowser: View {
                 Text(showsFeed ? "instagram.com" : "Search or enter website")
                     .font(PlayType.rounded(12, showsFeed ? .semibold : .regular))
             }
-            .foregroundStyle(Paper.ink.opacity(showsFeed ? 0.8 : 0.4))
+            .foregroundStyle(Palette.ink.opacity(showsFeed ? 0.8 : 0.4))
             .frame(maxWidth: 320)
             .frame(height: 30)
-            .background(Capsule(style: .continuous).fill(Paper.tile))
+            .background(Capsule(style: .continuous).fill(Palette.tile))
 
             Spacer(minLength: 110)
         }
@@ -605,14 +605,14 @@ private struct FakeBrowser: View {
         .padding(.leading, 84)
         .padding(.trailing, 14)
         .frame(height: 52)
-        .background(Paper.card)
+        .background(Palette.card)
     }
 
     private var startPage: some View {
         VStack(spacing: 18) {
             Text("Favourites")
                 .font(PlayType.rounded(15, .bold))
-                .foregroundStyle(Paper.ink.opacity(0.7))
+                .foregroundStyle(Palette.ink.opacity(0.7))
             HStack(spacing: 18) {
                 favourite("Instagram", symbol: "camera.fill", isLive: true)
                 favourite("Docs", symbol: "doc.text.fill", isLive: false)
@@ -629,15 +629,15 @@ private struct FakeBrowser: View {
             VStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(highlighted ? Paper.onCoralSolid : Paper.ink.opacity(0.55))
+                    .foregroundStyle(highlighted ? Palette.onAccentSolid : Palette.ink.opacity(0.55))
                     .frame(width: 68, height: 68)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(highlighted ? Paper.coralSolid : Paper.card))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Paper.hairline.opacity(highlighted ? 0 : 1), lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(highlighted ? Palette.accentSolid : Palette.card))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.hairline.opacity(highlighted ? 0 : 1), lineWidth: 1))
                     .overlay { if highlighted { Pulse(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)) } }
-                    .shadow(color: highlighted ? Paper.coralSolid.opacity(0.35) : .black.opacity(0.05), radius: highlighted ? 14 : 6, y: 4)
+                    .shadow(color: highlighted ? Palette.accentSolid.opacity(0.35) : .black.opacity(0.05), radius: highlighted ? 14 : 6, y: 4)
                 Text(name)
                     .font(PlayType.rounded(12, .semibold))
-                    .foregroundStyle(Paper.ink.opacity(isLive ? 0.85 : 0.45))
+                    .foregroundStyle(Palette.ink.opacity(isLive ? 0.85 : 0.45))
             }
         }
         .buttonStyle(SquishButtonStyle())
@@ -646,7 +646,7 @@ private struct FakeBrowser: View {
     }
 }
 
-/// A coral ring that breathes outward from whatever the guide wants clicked.
+/// A accent ring that breathes outward from whatever the guide wants clicked.
 private struct Pulse<S: InsettableShape>: View {
     let shape: S
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -654,7 +654,7 @@ private struct Pulse<S: InsettableShape>: View {
 
     var body: some View {
         shape
-            .strokeBorder(Paper.coralSolid, lineWidth: 2)
+            .strokeBorder(Palette.accentSolid, lineWidth: 2)
             .scaleEffect(out ? 1.35 : 1)
             .opacity(out ? 0 : 0.9)
             .onAppear {
@@ -673,24 +673,24 @@ private struct Feed: View {
             HStack(spacing: 14) {
                 ForEach(0..<6, id: \.self) { index in
                     Circle()
-                        .fill(Paper.tile)
-                        .overlay(Circle().strokeBorder(Paper.coralSolid.opacity(index < 3 ? 0.7 : 0.2), lineWidth: 2.5))
+                        .fill(Palette.tile)
+                        .overlay(Circle().strokeBorder(Palette.accentSolid.opacity(index < 3 ? 0.7 : 0.2), lineWidth: 2.5))
                         .frame(width: 46, height: 46)
                 }
             }
             ForEach(0..<2, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
-                        Circle().fill(Paper.tile).frame(width: 26, height: 26)
-                        Capsule().fill(Paper.ink.opacity(0.12)).frame(width: 90, height: 8)
+                        Circle().fill(Palette.tile).frame(width: 26, height: 26)
+                        Capsule().fill(Palette.ink.opacity(0.12)).frame(width: 90, height: 8)
                     }
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Paper.tile)
+                        .fill(Palette.tile)
                         .frame(height: 200)
                         .overlay {
                             Image(systemName: "photo")
                                 .font(.system(size: 30, weight: .light))
-                                .foregroundStyle(Paper.ink.opacity(0.15))
+                                .foregroundStyle(Palette.ink.opacity(0.15))
                         }
                 }
                 .frame(width: 380)

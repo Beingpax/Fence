@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Your blocks, as one calm list.
 ///
-/// The header speaks in the dashboard's voice (coral small caps, then a big title). Below
-/// it, every block is a row in a single paper card, in the order you made them, so a row
+/// VoiceInk's page header (a bold title, the status and New block on the right). Below it,
+/// every block is a row in a single card, in the order you made them, so a row
 /// never jumps when you switch it on or off. Each row holds only the main things: the icon,
 /// the name, how it stands right now, and the control. The user asked for no list of apps
 /// and sites and no extra labels; the editor has the details.
@@ -18,49 +18,28 @@ struct BlocksView: View {
     let onAddBlock: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: PlayRhythm.section + 6) {
-                header
-                if model.store.blocks.isEmpty {
-                    EmptyBlocks(onAddBlock: onAddBlock)
-                } else {
-                    list
+        PageScaffold("Blocks") {
+            HStack(spacing: 12) {
+                Text(summary)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Button(action: onAddBlock) {
+                    Label("New block", systemImage: "plus")
                 }
+                .buttonStyle(.fenceProminent)
+                .fixedSize()
             }
-            .padding(.horizontal, PlayRhythm.page)
-            .padding(.top, 22)
-            .padding(.bottom, 32)
-            .frame(maxWidth: 820, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .top)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-    }
-
-    private var header: some View {
-        HStack(alignment: .bottom, spacing: PlayRhythm.inner) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(eyebrow.uppercased())
-                    .font(PlayType.rounded(11, .bold))
-                    .tracking(0.9)
-                    .foregroundStyle(Paper.coralText)
-                Text("Your blocks")
-                    .font(PlayType.rounded(30, .bold))
-                    .foregroundStyle(Paper.ink)
+        } content: {
+            if model.store.blocks.isEmpty {
+                EmptyBlocks(onAddBlock: onAddBlock)
+            } else {
+                list
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: PlayRhythm.inner)
-
-            Button(action: onAddBlock) {
-                Label("New block", systemImage: "plus")
-            }
-            .buttonStyle(PillButtonStyle())
-            .fixedSize()
         }
     }
 
-    private var eyebrow: String {
+    private var summary: String {
         let total = model.store.blocks.count
         let on = model.store.activeBlockIDs.count
         if total == 0 { return "Nothing guarded yet" }
@@ -73,7 +52,7 @@ struct BlocksView: View {
             ForEach(Array(model.store.blocks.enumerated()), id: \.element.id) { index, block in
                 if index > 0 {
                     Rectangle()
-                        .fill(Paper.hairline)
+                        .fill(Palette.hairline)
                         .frame(height: 1)
                         // Starts under the name, not under the icon.
                         .padding(.leading, BlockRow.iconSize + BlockRow.spacing + BlockRow.inset)
@@ -83,7 +62,7 @@ struct BlocksView: View {
             }
         }
         .padding(6)
-        .paperCard(radius: 22)
+        .paperCard(radius: 20)
     }
 }
 
@@ -109,22 +88,22 @@ private struct BlockRow: View {
         HStack(spacing: Self.spacing) {
             Image(systemName: block.symbol)
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(isActive ? Paper.onCoral : Paper.ink.opacity(0.75))
+                .foregroundStyle(isActive ? Palette.onAccent : Palette.ink.opacity(0.75))
                 .frame(width: Self.iconSize, height: Self.iconSize)
                 .background {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(isActive ? Paper.coral : Paper.tile)
+                        .fill(isActive ? Palette.accent : Palette.tile)
                 }
 
             HStack(spacing: 6) {
                 Text(block.name)
                     .font(PlayType.rounded(15, .semibold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                 if showsLock {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Paper.coralText)
+                        .foregroundStyle(Palette.accentText)
                         .help(block.lockStatus())
                         .accessibilityLabel(block.lockStatus())
                 }
@@ -145,7 +124,7 @@ private struct BlockRow: View {
         .padding(.vertical, 12)
         .background {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Paper.tile.opacity(isHovering ? 0.9 : 0))
+                .fill(Palette.tile.opacity(isHovering ? 0.9 : 0))
         }
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .onTapGesture(perform: onSelect)
@@ -284,16 +263,16 @@ private struct StatusLabel: View {
         case .on(let text):
             HStack(spacing: 6) {
                 Circle()
-                    .fill(Paper.mint)
+                    .fill(Palette.positive)
                     .frame(width: 7, height: 7)
                 Text(text)
             }
             .font(PlayType.rounded(12.5, .semibold))
-            .foregroundStyle(Paper.mint)
+            .foregroundStyle(Palette.positive)
         case .locked(let text):
             Text(text)
                 .font(PlayType.rounded(12.5, .semibold))
-                .foregroundStyle(Paper.coralText)
+                .foregroundStyle(Palette.accentText)
         case .quiet(let text):
             Text(text)
                 .font(PlayType.rounded(12.5))
@@ -315,7 +294,7 @@ private struct EmptyBlocks: View {
             VStack(spacing: PlayRhythm.inner) {
                 Text("Let’s make your first block")
                     .font(PlayType.rounded(20, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                 Text("Pick the sites and apps that pull at you, and when. I’ll step in before they load.")
                     .font(PlayType.rounded(13))
                     .foregroundStyle(.secondary)

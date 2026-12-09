@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// Seven day columns of half-hour cells, midnight at the top.
 /// - Drag across empty days and hours to add that stretch.
-/// - Click a coral stretch to select it; Delete (the button or the key) removes it.
+/// - Click a accent stretch to select it; Delete (the button or the key) removes it.
 /// - Drag a stretch to move it, to other hours or another day; drag its top or bottom edge
 ///   to make it start or end at another time.
 ///
@@ -37,7 +37,7 @@ struct WeekCalendar: View {
         var slot: Int
     }
 
-    /// One unbroken coral stretch in one column. `end` is exclusive.
+    /// One unbroken accent stretch in one column. `end` is exclusive.
     struct Run: Hashable {
         var day: Int
         var start: Int
@@ -122,10 +122,10 @@ struct WeekCalendar: View {
                     } label: {
                         Label("Delete", systemImage: "trash")
                             .font(PlayType.rounded(12, .semibold))
-                            .foregroundStyle(Paper.onCoralSolid)
+                            .foregroundStyle(Palette.onAccentSolid)
                             .padding(.horizontal, 11)
                             .frame(height: 26)
-                            .background(Capsule(style: .continuous).fill(Paper.coralSolid))
+                            .background(Capsule(style: .continuous).fill(Palette.accentSolid))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(SquishButtonStyle())
@@ -171,7 +171,7 @@ struct WeekCalendar: View {
             ForEach(Array(week.enumerated()), id: \.offset) { index, day in
                 Text(day.shortTitle)
                     .font(PlayType.rounded(12, .bold))
-                    .foregroundStyle(isHighlighted(index) ? AnyShapeStyle(Paper.coralText) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isHighlighted(index) ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.secondary))
                     .frame(maxWidth: .infinity)
             }
         }
@@ -396,7 +396,7 @@ struct WeekCalendar: View {
 
     // MARK: Drawing
 
-    /// Columns as soft tiles, faint lines every three hours, each stretch as one coral bar
+    /// Columns as soft tiles, faint lines every three hours, each stretch as one accent bar
     /// with its start time, a ring around the selected one, grips on the selected or hovered
     /// one, and the drag outlined.
     private static func draw(
@@ -417,10 +417,10 @@ struct WeekCalendar: View {
         for day in 0..<7 {
             let (x, width) = lane(day)
             let rect = CGRect(x: x, y: 0, width: width, height: size.height)
-            context.fill(Path(roundedRect: rect, cornerRadius: 8, style: .continuous), with: .color(Paper.tile))
+            context.fill(Path(roundedRect: rect, cornerRadius: 8, style: .continuous), with: .color(Palette.tile))
             for hour in stride(from: 3, to: 24, by: 3) {
                 let y = CGFloat(hour * 60 / slotMinutes) * rowHeight
-                context.fill(Path(CGRect(x: x + 4, y: y - 0.5, width: width - 8, height: 1)), with: .color(Paper.hairline))
+                context.fill(Path(CGRect(x: x + 4, y: y - 0.5, width: width - 8, height: 1)), with: .color(Palette.hairline))
             }
 
             var slot = 0
@@ -434,22 +434,22 @@ struct WeekCalendar: View {
                 let run = Run(day: day, start: slot, end: end)
                 let bar = CGRect(x: x + 2, y: CGFloat(slot) * rowHeight + 1, width: width - 4, height: CGFloat(end - slot) * rowHeight - 2)
                 let shape = Path(roundedRect: bar, cornerRadius: 6, style: .continuous)
-                context.fill(shape, with: .color(Paper.coralSolid))
+                context.fill(shape, with: .color(Palette.accentSolid))
                 if run == selected {
                     let ring = Path(roundedRect: bar.insetBy(dx: -2, dy: -2), cornerRadius: 8, style: .continuous)
-                    context.stroke(ring, with: .color(Paper.ink.opacity(0.85)), lineWidth: 2)
+                    context.stroke(ring, with: .color(Palette.ink.opacity(0.85)), lineWidth: 2)
                 }
                 if bar.height >= 26 {
                     let label = Text(timeLabel(slot: slot))
                         .font(PlayType.rounded(9.5, .bold))
-                        .foregroundStyle(Paper.onCoralSolid)
+                        .foregroundStyle(Palette.onAccentSolid)
                     context.draw(label, at: CGPoint(x: bar.midX, y: bar.minY + 10), anchor: .center)
                 }
                 if run == selected || run == hoveredRun, bar.height >= 18 {
                     // Grips on both ends, so it's clear they can be pulled.
                     for y in [bar.minY + 3.5, bar.maxY - 3.5] {
                         let grip = CGRect(x: bar.midX - 8, y: y - 1.25, width: 16, height: 2.5)
-                        context.fill(Path(roundedRect: grip, cornerRadius: 1.25), with: .color(Paper.onCoralSolid.opacity(0.85)))
+                        context.fill(Path(roundedRect: grip, cornerRadius: 1.25), with: .color(Palette.onAccentSolid.opacity(0.85)))
                     }
                 }
                 slot = end
@@ -466,13 +466,13 @@ struct WeekCalendar: View {
             )
             context.stroke(
                 Path(roundedRect: rect, cornerRadius: 7, style: .continuous),
-                with: .color(Paper.ink.opacity(0.75)),
+                with: .color(Palette.ink.opacity(0.75)),
                 lineWidth: 1.5
             )
         } else if let hoveredCell {
             let (x, width) = lane(hoveredCell.day)
             let rect = CGRect(x: x + 2, y: CGFloat(hoveredCell.slot) * rowHeight, width: width - 4, height: rowHeight)
-            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(Paper.coralSolid.opacity(0.3)))
+            context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(Palette.accentSolid.opacity(0.3)))
         }
     }
 
@@ -491,7 +491,7 @@ struct WeekCalendar: View {
                 HStack(spacing: 6) {
                     Image(systemName: "clock")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Paper.coralText)
+                        .foregroundStyle(Palette.accentText)
                         .frame(width: 12)
                     Text(text)
                         .font(PlayType.rounded(12.5))
@@ -600,10 +600,10 @@ struct ScheduleSheet: View {
                 Text("ON A SCHEDULE")
                     .font(PlayType.rounded(11, .bold))
                     .tracking(0.9)
-                    .foregroundStyle(Paper.coralText)
+                    .foregroundStyle(Palette.accentText)
                 Text("When should it be on?")
                     .font(PlayType.rounded(24, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
             }
 
             // 7 pt a half hour keeps the sheet inside the main window's smallest height.
@@ -623,14 +623,14 @@ struct ScheduleSheet: View {
                         .padding(.horizontal, 6)
                 }
                 .buttonStyle(.glassProminent)
-                .tint(Paper.coral)
+                .tint(Palette.accent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
             }
         }
         .padding(24)
         .frame(width: 660)
-        .background(Paper.background.ignoresSafeArea())
+        .background(AppSheetBackground())
         .onAppear {
             guard !loaded else { return }
             windows = initial
@@ -659,12 +659,12 @@ private struct WeekPick: View {
                     .font(PlayType.rounded(12, .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(isQuiet ? AnyShapeStyle(.secondary) : AnyShapeStyle(Paper.coralText))
+            .foregroundStyle(isQuiet ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.accentText))
             .padding(.horizontal, 10)
             .frame(height: 26)
             .background(
                 Capsule(style: .continuous)
-                    .fill(isHovering ? Paper.coralSoft : Paper.tile)
+                    .fill(isHovering ? Palette.accentSoft : Palette.tile)
             )
             .contentShape(Capsule())
         }

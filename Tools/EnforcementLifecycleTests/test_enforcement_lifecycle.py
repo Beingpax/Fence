@@ -46,7 +46,8 @@ class EnforcementLifecycleTests(unittest.TestCase):
         app = self.root / "FenceLifecycle.app"
         job = plistlib.loads(AGENT.read_bytes())
         self.assertEqual(job["ProgramArguments"], ["Fence", "--enforcement-agent"])
-        self.assertIs(job["KeepAlive"], True)
+        # Back after a crash or a kill, down after a clean exit (no block needs it).
+        self.assertEqual(job["KeepAlive"], {"SuccessfulExit": False})
         self.assertEqual(job["BundleProgram"], "Contents/MacOS/Fence")
         self.binary = app / job.pop("BundleProgram")
         self.binary.parent.mkdir(parents=True)
@@ -288,6 +289,20 @@ class EnforcementLifecycleTests(unittest.TestCase):
         self.assertEqual(self.job_pid(), self.initial_pid)
         self.update_rule(isEnabled=True)
         self.assertEqual(self.probe("game", expected="app:test.fence.game")["pid"], self.initial_pid)
+
+    def test_agent_leaves_when_no_block_needs_it_and_starts_again_on_request(self):
+        self.stop_dashboard()
+        self.update_rule(isEnabled=False)
+        self.wait_for(lambda: self.launch_status().returncode == 0 and self.job_pid() is None,
+                      "idle agent to leave", timeout=150)  # `helperIdleLimit` is 2 minutes
+        time.sleep(2)
+        self.assertIsNone(self.job_pid(), "launchd restarted an agent that left cleanly")
+        self.update_rule(isEnabled=True)
+        # What the app does when a block is switched on (`EnforcementService.start`).
+        subprocess.run(["launchctl", "kickstart", self.target], check=True, timeout=10)
+        replacement = self.wait_for(self.job_pid, "agent to start on request")
+        self.assertNotEqual(replacement, self.initial_pid)
+        self.assertEqual(self.probe("game", expected="app:test.fence.game")["pid"], replacement)
 
 
 if __name__ == "__main__":

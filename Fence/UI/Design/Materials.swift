@@ -41,7 +41,8 @@ struct VisualEffect: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.state = .followsWindowActiveState
+        // Always vibrant, as in VoiceInk, so the window doesn't go flat grey when it loses focus.
+        view.state = .active
         return view
     }
 
@@ -68,10 +69,10 @@ struct GlassSurface: ViewModifier {
             .padding(padding ?? 0)
             // A plain warm card. No tinted wash: coloured card fills were the most
             // generic-looking thing in the app.
-            .background(shape.fill(Paper.card))
+            .background(shape.fill(Palette.card))
             .overlay {
                 shape.strokeBorder(
-                    isSelected ? Paper.coral : Paper.hairline,
+                    isSelected ? Palette.accent : Palette.hairline,
                     lineWidth: isSelected ? 1.5 : 1
                 )
             }
@@ -208,58 +209,130 @@ struct PanelRow<Control: View>: View {
     }
 }
 
-// MARK: - Page header
+// MARK: - Window background
 
-extension View {
-    func mainPageInsets() -> some View {
-        padding(.horizontal, Theme.Space.wide)
-            .padding(.vertical, 26)
+/// VoiceInk's window: the sidebar material sampled from behind the window, with a light
+/// wash of the window colour so cards read on it.
+struct AppWindowBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Group {
+            if reduceTransparency {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                ZStack {
+                    VisualEffect(surface: .sidebar, blending: .behindWindow)
+                    colorScheme == .dark
+                        ? Color(nsColor: NSColor(white: 0.08, alpha: 0.58))
+                        : Color(nsColor: .windowBackgroundColor).opacity(0.5)
+                }
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 
-/// The title at the top of a pane.
+// MARK: - Page header
+
+/// Page layout shared by every section, after VoiceInk: one centred column, so titles line
+/// up when switching pages.
+enum PageLayout {
+    static let maxContentWidth: CGFloat = 1100
+    static let inset: CGFloat = 24
+    static let width: CGFloat = maxContentWidth + inset * 2
+    static let sectionSpacing: CGFloat = 22
+}
+
+/// The title at the top of a page: VoiceInk's screen header, a bold large title with the
+/// page's actions on the trailing side.
 ///
 /// Replaces a `.principal` toolbar item, which macOS 26 renders as a floating capsule
-/// stranded in the middle of the title bar. A heading that sits with its own content
-/// reads better and leaves the title bar to the window controls.
+/// stranded in the middle of the title bar.
 struct PageHeader<Trailing: View>: View {
     let title: String
-    var subtitle: String?
     @ViewBuilder var trailing: () -> Trailing
 
-    init(_ title: String, subtitle: String? = nil, @ViewBuilder trailing: @escaping () -> Trailing) {
+    init(_ title: String, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.title = title
-        self.subtitle = subtitle
         self.trailing = trailing
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text(title)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .accessibilityAddTraits(.isHeader)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: Theme.Space.snug)
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(Palette.ink)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 12)
+
             trailing()
         }
+        .frame(height: 40)
+        .padding(.horizontal, PageLayout.inset)
+        .padding(.top, 20)
+        .padding(.bottom, 12)
+        .frame(maxWidth: PageLayout.width)
+        .frame(maxWidth: .infinity)
     }
 }
 
 extension PageHeader where Trailing == EmptyView {
-    init(_ title: String, subtitle: String? = nil) {
-        self.init(title, subtitle: subtitle) { EmptyView() }
+    init(_ title: String) {
+        self.init(title) { EmptyView() }
+    }
+}
+
+/// A page: the header pinned at the top, the content scrolling beneath it in the same column.
+struct PageScaffold<Trailing: View, Content: View>: View {
+    let title: String
+    var spacing: CGFloat = PageLayout.sectionSpacing
+    @ViewBuilder var trailing: () -> Trailing
+    @ViewBuilder var content: () -> Content
+
+    init(
+        _ title: String,
+        spacing: CGFloat = PageLayout.sectionSpacing,
+        @ViewBuilder trailing: @escaping () -> Trailing,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.title = title
+        self.spacing = spacing
+        self.trailing = trailing
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PageHeader(title, trailing: trailing)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: spacing) {
+                    content()
+                }
+                .frame(maxWidth: PageLayout.maxContentWidth, alignment: .topLeading)
+                .padding(.horizontal, PageLayout.inset)
+                .padding(.top, 6)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, alignment: .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+}
+
+extension PageScaffold where Trailing == EmptyView {
+    init(_ title: String, spacing: CGFloat = PageLayout.sectionSpacing, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title, spacing: spacing, trailing: { EmptyView() }, content: content)
     }
 }
 
 // MARK: - Sidebar
 
-/// Layout constants for the sidebar, matching the reference build in Budget-Tracker.
+/// Layout constants for the sidebar, matching VoiceInk's.
 enum SidebarLayout {
     static let width: CGFloat = 220
     static let horizontalInset: CGFloat = 10
@@ -269,36 +342,81 @@ enum SidebarLayout {
     static let bottomInset: CGFloat = 14
     static let rowHeight: CGFloat = 38
     static let rowRadius: CGFloat = 10
+    static let trailingRadius: CGFloat = 14
 }
 
-/// The navigation surface: a fixed-width glass panel with its trailing corners rounded,
-/// so it reads as a card sitting inside the window rather than a wall attached to it.
+/// The navigation surface, as in VoiceInk: the system sidebar material with its trailing
+/// corners rounded and a hairline down the trailing edge. The strip under the traffic lights
+/// drags the window.
 struct AppSidebar<Content: View>: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(bottomTrailingRadius: 12, topTrailingRadius: 12, style: .continuous)
         content()
             .frame(width: SidebarLayout.width)
             .frame(maxHeight: .infinity)
-            .background {
-                Group {
-                    if reduceTransparency {
-                        shape.fill(Color(nsColor: .windowBackgroundColor))
-                    } else {
-                        Color.clear.glassEffect(.regular, in: shape)
-                    }
-                }
-                .ignoresSafeArea(.container, edges: .top)
-            }
+            .background(SidebarBackground())
+            .overlay(alignment: .top) { titleBarStrip }
+            .ignoresSafeArea(.container, edges: .top)
+    }
+
+    private var titleBarStrip: some View {
+        Color.clear
+            .frame(height: SidebarLayout.topInset)
+            .contentShape(Rectangle())
+            .gesture(WindowDragGesture())
+            .allowsWindowActivationEvents(true)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { Self.performTitleBarDoubleClick() })
+            .accessibilityHidden(true)
+    }
+
+    /// Follows "Double-click a window's title bar to" in System Settings › Desktop & Dock.
+    private static func performTitleBarDoubleClick() {
+        guard let window = NSApp.keyWindow else { return }
+        switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+        case "Minimize": window.performMiniaturize(nil)
+        case "None": break
+        default: window.performZoom(nil)
+        }
     }
 }
 
-/// A sidebar item: a vivid icon tile, a title, and a neutral selected fill.
-///
-/// The selection is deliberately not tinted by the row's own colour. The tile carries the
-/// colour; the row carries the state. Tinting both makes the sidebar noisy.
+private struct SidebarBackground: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            bottomTrailingRadius: SidebarLayout.trailingRadius,
+            topTrailingRadius: SidebarLayout.trailingRadius,
+            style: .continuous
+        )
+    }
+
+    var body: some View {
+        Group {
+            if reduceTransparency {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                VisualEffect(surface: .sidebar, blending: .behindWindow)
+                    .overlay(Palette.chrome)
+            }
+        }
+        .clipShape(shape)
+        .overlay {
+            // Only along the trailing edge and corners; 2 pt clipped so 1 pt sits inside.
+            shape
+                .stroke(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 2)
+                .clipShape(shape)
+                .mask(alignment: .trailing) {
+                    Rectangle().frame(width: SidebarLayout.trailingRadius + 2)
+                }
+        }
+        .ignoresSafeArea(.container, edges: .top)
+    }
+}
+
+/// A sidebar item, as in VoiceInk: a vivid icon tile and a title; the selected row fills
+/// with the accent colour and its title turns white.
 struct SidebarRow: View {
     let title: String
     let systemImage: String
@@ -309,6 +427,10 @@ struct SidebarRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: SidebarLayout.rowRadius, style: .continuous)
+    }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 9) {
@@ -316,31 +438,34 @@ struct SidebarRow: View {
                     .accessibilityHidden(true)
 
                 Text(title)
-                    .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
+                    .font(.body.weight(isSelected ? .semibold : .medium))
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
 
                 if badgeCount > 0 {
                     Text("\(badgeCount)")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.caption.weight(.bold))
                         .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .foregroundStyle(isSelected ? Palette.accent : Palette.onAccent)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.accentColor, in: Capsule())
+                        .background(isSelected ? Palette.onAccent : Palette.accent, in: Capsule())
                 }
             }
-            .foregroundStyle(Color(nsColor: .labelColor))
+            .foregroundStyle(isSelected ? Palette.onAccent : Palette.ink)
             .padding(.leading, 8)
             .padding(.trailing, 10)
             .frame(height: SidebarLayout.rowHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                isSelected ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : .clear,
-                in: RoundedRectangle(cornerRadius: SidebarLayout.rowRadius, style: .continuous)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: SidebarLayout.rowRadius, style: .continuous))
+            .background {
+                shape
+                    .fill(isSelected ? Palette.accent : .clear)
+                    .overlay {
+                        shape.strokeBorder(isSelected ? Palette.onAccent.opacity(0.18) : .clear, lineWidth: 1)
+                    }
+            }
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .help(title)
@@ -389,12 +514,11 @@ struct SidebarIconTile: View {
 
 // MARK: - Sliding panel
 
-/// A panel that slides in over the content from the trailing edge.
+/// A panel that slides in over the content from the trailing edge: VoiceInk's side panel.
 ///
-/// Geometry copied from the reference build in Budget-Tracker: the panel is flush to the
-/// window's top, bottom and trailing edges and rounded only on its leading corners, so it
-/// reads as a drawer pulled out of the side rather than a card floating in the corner.
-/// The page behind the panel stops taking input while the inspector is open.
+/// Flush to the window's top, bottom and trailing edges and rounded only on its leading
+/// corners. Drawn in the same sidebar material as the sidebar, with a hairline down the
+/// leading edge and a soft shadow. The page behind stops taking input while it's open.
 struct SlidingPanel<PanelContent: View>: ViewModifier {
     @Binding var isPresented: Bool
     var width: CGFloat = 400
@@ -402,52 +526,137 @@ struct SlidingPanel<PanelContent: View>: ViewModifier {
     @ViewBuilder var panel: () -> PanelContent
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    private let cornerRadius: CGFloat = 14
+    // Extra offset so the shadow finishes off-screen.
+    private let offscreenOvershoot: CGFloat = 48
+
+    // No bounce: an overshoot would gap the window edge.
+    private var animation: Animation {
+        if reduceMotion { return .easeOut(duration: 0.15) }
+        return .smooth(duration: isPresented ? 0.34 : 0.3)
+    }
 
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(!isPresented)
             .accessibilityHidden(isPresented)
-            .overlay(alignment: .trailing) {
-                GeometryReader { geometry in
-                    let panelWidth = min(max(width, 360), 460, geometry.size.width)
-                    ZStack(alignment: .trailing) {
-                        if isPresented {
-                            Color.clear
-                                .contentShape(Rectangle())
-                                .onTapGesture(perform: onOutsideClick)
-                                .padding(.trailing, panelWidth)
-                                .accessibilityHidden(true)
+            .overlay(alignment: .trailing) { panelOverlay }
+    }
 
-                            panelSurface
-                                .frame(width: panelWidth)
-                                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+    private var panelOverlay: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .trailing) {
+                if isPresented {
+                    let panelWidth = min(max(width, 360), 460, geometry.size.width)
+
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: onOutsideClick)
+                        .padding(.trailing, panelWidth)
+                        .accessibilityHidden(true)
+
+                    panelSurface
+                        .frame(width: panelWidth)
+                        .transition(reduceMotion ? .opacity : .offset(x: panelWidth + offscreenOvershoot))
+                        .zIndex(1)
                 }
             }
-            .clipped()
-            .animation(reduceMotion ? nil : .easeIn(duration: 0.24), value: isPresented)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+            // Scoped here so page changes don't animate along with the panel.
+            .animation(animation, value: isPresented)
+        }
+        .clipped()
+        // Full height, up past the hidden title bar.
+        .ignoresSafeArea()
     }
 
     private var panelSurface: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12, style: .continuous)
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: cornerRadius,
+            bottomLeadingRadius: cornerRadius,
+            style: .continuous
+        )
         return panel()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background {
-                if reduceTransparency {
-                    shape.fill(Color(nsColor: .windowBackgroundColor))
-                        .overlay { shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
-                } else {
-                    Color.clear
-                        .glassEffect(.regular.tint(Color(nsColor: .windowBackgroundColor).opacity(0.28)), in: shape)
-                }
-            }
+            .background { SlidingPanelSurface(shape: shape, cornerRadius: cornerRadius) }
             .clipShape(shape)
             .contentShape(shape)
+            // Outside the clip so the shadow shows.
+            .background {
+                shape
+                    .fill(Color(nsColor: .windowBackgroundColor))
+                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.06), radius: 12, x: -2)
+            }
             .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+    }
+}
+
+/// The side panel's surface: the sidebar material, a dark-mode shade, and a hairline only
+/// down the leading edge.
+private struct SlidingPanelSurface: View {
+    let shape: UnevenRoundedRectangle
+    let cornerRadius: CGFloat
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Group {
+            if reduceTransparency {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                VisualEffect(surface: .sidebar, blending: .behindWindow)
+                    .overlay(Palette.chrome)
+            }
+        }
+        .overlay {
+            shape
+                .stroke(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 2)
+                .clipShape(shape)
+                .mask(alignment: .leading) {
+                    Rectangle().frame(width: cornerRadius + 2)
+                }
+        }
+    }
+}
+
+/// VoiceInk's sheet surface: the window material under a frosted card fill. Put it behind a
+/// sheet's whole content.
+struct AppSheetBackground: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Group {
+            if reduceTransparency {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                ZStack {
+                    AppWindowBackground()
+                    Palette.card
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// VoiceInk's onboarding backdrop: the sidebar material with a dark-mode shade.
+struct OnboardingBackground: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Group {
+            if reduceTransparency {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                VisualEffect(surface: .sidebar, blending: .behindWindow)
+                    .overlay(Palette.chrome)
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 

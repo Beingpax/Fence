@@ -53,6 +53,19 @@ enum EnforcementService {
         try service.register()
     }
 
+    /// Starts the helper now. launchd runs it by itself only at login and after a crash:
+    /// it exits cleanly once no block needs it, and `KeepAlive` (`SuccessfulExit` false)
+    /// leaves it down. Does nothing if it's already running; fails quietly if launchd no
+    /// longer has the job, which `reload()` puts right.
+    static func start() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        process.arguments = ["kickstart", "gui/\(getuid())/\(AppIdentity.helperLabel)"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try? process.run()
+    }
+
     static func lease(_ name: String) throws -> ProcessLease {
         let directory = FenceInstallation.supportDirectory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

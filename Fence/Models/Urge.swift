@@ -1,78 +1,74 @@
-/// The reasons offered when Fence pauses a blocked visit.
+/// The answers offered when Fence pauses a blocked visit: what brought you here.
 ///
-/// Five feelings and "I need it", which is last and always shown. The user keeps it to
-/// these six: no extra options or categories. Raw values are
-/// stored in the journal: never rename one.
+/// Five reasons people actually give for opening a feed in the middle of something, and
+/// "I need it", which is last and always shown. Rewritten on 30 Nov 2026 at the user's
+/// request: the old answers (bored, drained, this is hard, anxious, alone) read like a mood
+/// survey, and nobody opens Instagram between two tasks because they feel alone. These are
+/// the words people use about it: "just habit", "killing time". Only habit gets "Just";
+/// the others are named on their own (30 Nov 2026, the user's call). Each one has
+/// its own screen at the pause and its own turning-back lines in `PauseCopy`, and they must
+/// stay about that answer. Keep it to six: no extra options or categories.
+///
+/// Raw values are stored in the journal: never rename one. Rows written with the old
+/// values (bored, tired, stuck, anxious, lonely) read back with no answer.
 enum UrgeReason: String, CaseIterable, Identifiable, Sendable {
-    case bored, tired, stuck, anxious, lonely, needed
+    case habit, checking, waiting, rest, avoiding, needed
 
     var id: String { rawValue }
 
-    /// The button, in the first person.
+    /// The button, as the person would say it. Each answers "What brought you here?".
     var title: String {
         switch self {
-        case .bored: "I’m bored"
-        case .tired: "I’m drained"
-        case .stuck: "This is hard"
-        case .anxious: "I’m anxious"
-        case .lonely: "I feel alone"
+        case .habit: "Just habit"
+        case .checking: "Seeing what’s new"
+        case .waiting: "Killing time"
+        case .rest: "Earned a break"
+        case .avoiding: "Avoiding a task"
         case .needed: "I need it"
         }
     }
 
-    /// The line under the button: the feeling, so it's recognisable at a glance.
+    /// The line shown while the pointer is on the button: what the answer covers, so it's
+    /// recognisable at a glance.
     var feeling: String {
         switch self {
-        case .bored: "I want something to happen"
-        case .tired: "My brain needs a rest"
-        case .stuck: "I hit a wall and wanted out"
-        case .anxious: "Something’s weighing on me"
-        case .lonely: "I want to feel connected"
+        case .habit: "I opened it without thinking"
+        case .checking: "Messages, likes, the news"
+        case .waiting: "Waiting on a build, a download, a meeting"
+        case .rest: "I finished something, or I’ve been at it a while"
+        case .avoiding: "It’s hard, dull, or I don’t know where to start"
         case .needed: "For something specific"
         }
     }
 
-    /// How many words the written reason needs before anything moves on. Only "I need it"
-    /// asks for any: friction belongs on the way in, never the way back. Closing the tab is
-    /// the behaviour Fence wants, so after naming a feeling it's one click, and writing is
-    /// optional (26 Nov 2026, the user's call; feelings needed 10 words before that).
+    /// Words needed before access can start. Only "I need it" asks for any: friction belongs
+    /// on the way in, never the way back. Every other answer's screen has nothing to write,
+    /// only Close (27 Nov 2026, the user's call; answers needed 10 words, then had an
+    /// optional field, before that).
     var minimumWords: Int { self == .needed ? 20 : 0 }
 
-    /// Whether this answer has to be written about before it moves on.
-    var requiresWriting: Bool { minimumWords > 0 }
-
-    /// Asked above the written reason once this is picked: what, why or how, so the journal
-    /// holds what actually set the pull off rather than the label again.
-    var prompt: String {
-        switch self {
-        case .bored: "What were you doing, and why did it feel dull?"
-        case .tired: "What wore you out, and what’s next on your list?"
-        case .stuck: "What are you working on, and where exactly is it hard?"
-        case .anxious: "What’s on your mind, and why now?"
-        case .lonely: "Who or what were you hoping to find here?"
-        case .needed: "What exactly do you need there, why can’t it wait, and how long will it take?"
-        }
-    }
+    /// Asked above the field after "I need it": what the access is for.
+    var prompt: String { "What exactly do you need there, why can’t it wait, and how long will it take?" }
 
     var symbol: String {
         switch self {
-        case .bored: "hourglass"
-        case .tired: "moon.zzz"
-        case .stuck: "puzzlepiece"
-        case .anxious: "cloud.rain"
-        case .lonely: "person"
+        case .habit: "arrow.triangle.2.circlepath"
+        case .checking: "bell.badge"
+        case .waiting: "hourglass"
+        case .rest: "cup.and.saucer"
+        case .avoiding: "mountain.2"
         case .needed: "arrow.up.forward"
         }
     }
 
-    /// Short label for recent activity.
+    /// Short label for the Journal ("Why: Habit, Killing time") and its "Mostly …" pill.
     var shortLabel: String {
         switch self {
-        case .bored: "Bored"
-        case .tired: "Drained"
-        case .stuck: "Stuck"
-        case .anxious: "Anxious"
-        case .lonely: "Lonely"
+        case .habit: "Habit"
+        case .checking: "Seeing what’s new"
+        case .waiting: "Killing time"
+        case .rest: "Breaks"
+        case .avoiding: "Avoiding a task"
         case .needed: "Needed it"
         }
     }

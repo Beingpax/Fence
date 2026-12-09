@@ -43,6 +43,14 @@ struct Block: Identifiable, Codable, Equatable {
         }
     }
 
+    /// Whether the background helper has work for this block: switched on (a schedule
+    /// waiting for its hours or a timed run included) or locked, with something on its
+    /// list. With no such block the helper leaves and stays down (27 Nov 2026, the user's
+    /// call); the app starts it again when one is switched on.
+    func needsHelper(at date: Date = Date()) -> Bool {
+        (isEnabled || isLocked(at: date)) && !list.isEmpty
+    }
+
     func protectsQuit(at date: Date = Date()) -> Bool {
         isActive(at: date) || isLocked(at: date)
     }

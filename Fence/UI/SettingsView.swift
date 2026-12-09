@@ -2,9 +2,9 @@ import SwiftUI
 
 /// Settings, as a pane in the main window rather than a separate window.
 ///
-/// Laid out the way macOS lays out its own settings: titled groups of rows on rounded
-/// cards, 13 pt text, rows about 38 pt tall, mini system switches and small push buttons,
-/// thin dividers inset from the leading edge. Explanations live in hover tooltips.
+/// Laid out like VoiceInk's settings: titled groups of rows on frosted cards, rows about
+/// 38 pt tall, small system switches and small glass buttons, thin dividers inset from the
+/// leading edge. Explanations live in hover tooltips.
 /// Permissions only appear while one still needs the person; once all are allowed, the
 /// group goes away.
 struct SettingsView: View {
@@ -12,27 +12,14 @@ struct SettingsView: View {
     @State private var showsMascotGallery = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: SettingsMetrics.groupGap) {
-                Text("Settings")
-                    .font(PlayType.rounded(24, .bold))
-                    .foregroundStyle(Paper.ink)
-                    .accessibilityAddTraits(.isHeader)
-
-                if needsAttention { attention }
-                general
-                nudges
-                previews
-                howItWorks
-                setup
-            }
-            .padding(.horizontal, SettingsMetrics.pageSide)
-            .padding(.top, SettingsMetrics.pageTop)
-            .padding(.bottom, SettingsMetrics.pageBottom)
-            .frame(maxWidth: SettingsMetrics.maxWidth, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .top)
+        PageScaffold("Settings") {
+            if needsAttention { attention }
+            general
+            nudges
+            previews
+            howItWorks
+            setup
         }
-        .scrollBounceBehavior(.basedOnSize)
         .onAppear { model.refreshSystemState() }
         .sheet(isPresented: $showsMascotGallery) { MascotGallery() }
     }
@@ -73,8 +60,7 @@ struct SettingsView: View {
         ) {
             if let action = feedback.action {
                 Button(action.title, action: action.perform)
-                    .buttonStyle(.borderedProminent)
-                    .tint(Paper.coral)
+                    .buttonStyle(.fenceProminent)
                     .controlSize(.small)
             }
         }
@@ -156,7 +142,7 @@ struct SettingsView: View {
                     detail: "Still open after ten seconds? The screen pauses for one breath, the same every time.")
             GroupDivider()
             StepRow(number: 3, title: "You name it",
-                    detail: "Pick what pulled you, add a few words if you like, and close it. The tab closes or the app quits, and Fence cheers.")
+                    detail: "Pick what pulled you, then close it: nothing to write. The tab closes or the app quits, and Fence cheers.")
             GroupDivider()
             StepRow(number: 4, title: "Need it anyway?",
                     detail: "Pick “I need it”, say why in \(UrgeReason.needed.minimumWords) words and get 2 or 5 minutes after a \(AccessPlan.waitSeconds)-second wait. The rest of the block stays on.")
@@ -186,21 +172,16 @@ struct SettingsView: View {
 
 // MARK: - Layout
 
-/// The page's spacing, after System Settings: groups well apart, rows close together.
+/// Row and card spacing, after VoiceInk's settings.
 private enum SettingsMetrics {
-    static let maxWidth: CGFloat = 680
-    static let pageSide: CGFloat = 24
-    static let pageTop: CGFloat = 20
-    static let pageBottom: CGFloat = 28
-    /// Between groups (and between the page title and the first group).
-    static let groupGap: CGFloat = 22
     /// Between a group's title and its card.
-    static let headerGap: CGFloat = 7
+    static let headerGap: CGFloat = 8
     /// Inside a row.
-    static let rowSide: CGFloat = 12
-    static let rowVertical: CGFloat = 9
+    static let rowLeading: CGFloat = 14
+    static let rowTrailing: CGFloat = 10
+    static let rowVertical: CGFloat = 7
     static let rowMinHeight: CGFloat = 38
-    static let cardRadius: CGFloat = 10
+    static let cardRadius: CGFloat = 20
 }
 
 // MARK: - Pieces
@@ -218,22 +199,19 @@ private struct SettingsGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsMetrics.headerGap) {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Paper.ink)
-                .padding(.leading, 2)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, 4)
+                .frame(minHeight: 22)
                 .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: 0) {
                 content()
             }
-            .background {
-                RoundedRectangle(cornerRadius: SettingsMetrics.cardRadius, style: .continuous)
-                    .fill(Paper.card)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: SettingsMetrics.cardRadius, style: .continuous)
-                    .strokeBorder(Paper.hairline, lineWidth: 1)
-            }
+            .font(.body)
+            .buttonStyle(.fenceSoft)
+            .clipShape(RoundedRectangle(cornerRadius: SettingsMetrics.cardRadius, style: .continuous))
+            .paperCard(radius: SettingsMetrics.cardRadius)
         }
     }
 }
@@ -270,7 +248,7 @@ private struct SettingsRow<Trailing: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                 if let detail {
                     Text(detail)
                         .font(.system(size: 11))
@@ -282,7 +260,8 @@ private struct SettingsRow<Trailing: View>: View {
             Spacer(minLength: 12)
             trailing()
         }
-        .padding(.horizontal, SettingsMetrics.rowSide)
+        .padding(.leading, SettingsMetrics.rowLeading)
+        .padding(.trailing, SettingsMetrics.rowTrailing)
         .padding(.vertical, SettingsMetrics.rowVertical)
         .frame(minHeight: SettingsMetrics.rowMinHeight)
     }
@@ -298,13 +277,13 @@ private struct StepRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text("\(number)")
                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundStyle(Paper.coralText)
+                .foregroundStyle(Palette.accentText)
                 .frame(width: 20, height: 20)
-                .background(Circle().fill(Paper.coralSoft))
+                .background(Circle().fill(Palette.accentSoft))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                 Text(detail)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -312,7 +291,8 @@ private struct StepRow: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, SettingsMetrics.rowSide)
+        .padding(.leading, SettingsMetrics.rowLeading)
+        .padding(.trailing, SettingsMetrics.rowTrailing)
         .padding(.vertical, SettingsMetrics.rowVertical)
         .frame(minHeight: SettingsMetrics.rowMinHeight)
     }
@@ -322,20 +302,21 @@ private struct StepRow: View {
 private struct GroupDivider: View {
     var body: some View {
         Rectangle()
-            .fill(Paper.hairline)
+            .fill(Palette.hairline)
             .frame(height: 1)
-            .padding(.leading, SettingsMetrics.rowSide)
+            .opacity(0.55)
+            .padding(.leading, SettingsMetrics.rowLeading)
     }
 }
 
-/// The system switch at the size System Settings uses.
+/// The system switch at VoiceInk's size.
 private struct MiniSwitch: View {
     @Binding var isOn: Bool
 
     var body: some View {
         Toggle("", isOn: $isOn)
             .toggleStyle(.switch)
-            .controlSize(.mini)
+            .controlSize(.small)
             .labelsHidden()
     }
 }

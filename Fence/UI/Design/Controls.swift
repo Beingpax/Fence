@@ -378,49 +378,34 @@ struct FenceTextField: View {
     }
 }
 
-/// The app's primary button. Bolder and rounder than the stock one.
-struct ProminentButtonStyle: ButtonStyle {
-    /// Coral by default. A flat fill, never a gradient.
+/// The main action, as in VoiceInk: a prominent Liquid Glass capsule in the accent colour.
+/// Size follows the environment's `controlSize`.
+struct ProminentButtonStyle: PrimitiveButtonStyle {
     var tint: Color?
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(tint == nil ? Paper.onCoral : .white)
-            .padding(.horizontal, Theme.Space.base)
-            .padding(.vertical, 8)
-            .background {
-                Capsule(style: .continuous).fill(tint ?? Paper.coral)
-            }
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+        Button(configuration)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .tint(tint ?? Palette.accent)
     }
 }
 
-/// The quieter sibling, for secondary actions.
-struct SoftButtonStyle: ButtonStyle {
+/// Everything else: a clear Liquid Glass capsule.
+struct SoftButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.callout.weight(.medium))
-            .foregroundStyle(.primary)
-            .padding(.horizontal, Theme.Space.base)
-            .padding(.vertical, 8)
-            .background {
-                Capsule(style: .continuous).fill(.quaternary.opacity(0.6))
-            }
-            .overlay {
-                Capsule(style: .continuous).strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
-            }
-            .opacity(configuration.isPressed ? 0.75 : 1)
+        Button(configuration)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
     }
 }
 
-extension ButtonStyle where Self == ProminentButtonStyle {
+extension PrimitiveButtonStyle where Self == ProminentButtonStyle {
     static var fenceProminent: ProminentButtonStyle { ProminentButtonStyle() }
     static func fenceProminent(_ tint: Color) -> ProminentButtonStyle { ProminentButtonStyle(tint: tint) }
 }
 
-extension ButtonStyle where Self == SoftButtonStyle {
+extension PrimitiveButtonStyle where Self == SoftButtonStyle {
     static var fenceSoft: SoftButtonStyle { SoftButtonStyle() }
 }
 

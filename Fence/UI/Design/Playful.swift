@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The playful pieces shared by onboarding and Settings: paper cards, the mascot peeking
 /// over a card, the custom switch, and buttons that squish. Drawn by hand, never stock
-/// controls, in the Sorbet palette (`Paper`).
+/// controls, in the app palette (`Palette`).
 
 enum PlayType {
     static func rounded(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
@@ -32,16 +32,16 @@ struct DotGrid: View {
     }
 }
 
-/// A white card with a hairline and the faintest shadow.
+/// VoiceInk's grouped card: a frosted fill, a hairline and the faintest shadow.
 struct PaperCard: ViewModifier {
     var radius: CGFloat = 20
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return content
-            .background(shape.fill(Paper.card))
-            .overlay { shape.strokeBorder(Paper.hairline, lineWidth: 1) }
-            .shadow(color: .black.opacity(0.04), radius: 10, y: 4)
+            .background(shape.fill(Palette.card))
+            .overlay { shape.strokeBorder(Palette.hairline, lineWidth: 1) }
+            .shadow(color: Palette.cardShadow, radius: 2, y: 1)
     }
 }
 
@@ -154,17 +154,12 @@ struct SquishButtonStyle: ButtonStyle {
     }
 }
 
-/// A small coral capsule for the one action inside a card.
-struct PillButtonStyle: ButtonStyle {
+/// The one action inside a card: VoiceInk's prominent glass capsule.
+struct PillButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(PlayType.rounded(12, .bold))
-            .foregroundStyle(Paper.onCoral)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Capsule(style: .continuous).fill(Paper.coral))
-            .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .animation(.spring(response: 0.22, dampingFraction: 0.6), value: configuration.isPressed)
+        Button(configuration)
+            .buttonStyle(.fenceProminent)
+            .controlSize(.regular)
     }
 }
 
@@ -200,7 +195,7 @@ struct PlayHero<Content: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(PlayType.rounded(30, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
@@ -236,7 +231,7 @@ enum PlayRhythm {
     static let tile: CGFloat = 8
 }
 
-/// A titled paper card with a coral icon, holding a few rows.
+/// A titled card with an accent icon, holding a few rows.
 struct PlaySection<Content: View>: View {
     let symbol: String
     let title: String
@@ -248,13 +243,13 @@ struct PlaySection<Content: View>: View {
             HStack(alignment: .center, spacing: 10) {
                 Image(systemName: symbol)
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Paper.coralText)
+                    .foregroundStyle(Palette.accentText)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(Paper.coralSoft))
+                    .background(Circle().fill(Palette.accentSoft))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(PlayType.rounded(16, .bold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                     if let subtitle {
                         Text(subtitle)
                             .font(PlayType.rounded(12))
@@ -277,14 +272,14 @@ struct PlaySection<Content: View>: View {
 struct RowDivider: View {
     var body: some View {
         Rectangle()
-            .fill(Paper.hairline)
+            .fill(Palette.hairline)
             .frame(height: 1)
             .padding(.vertical, PlayRhythm.row)
     }
 }
 
-/// A permission: a mint check once it's allowed, otherwise a neutral tile and the one
-/// coral action that fixes it. No "Done" badge; the check says it.
+/// A permission: a green check once it's allowed, otherwise a neutral tile and the one
+/// accent action that fixes it. No "Done" badge; the check says it.
 struct PermissionLine: View {
     let symbol: String
     let title: String
@@ -297,16 +292,16 @@ struct PermissionLine: View {
         HStack(alignment: .center, spacing: PlayRhythm.inner) {
             Image(systemName: isDone ? "checkmark" : symbol)
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(isDone ? Paper.onMint : Paper.ink.opacity(0.75))
+                .foregroundStyle(isDone ? Palette.onPositive : Palette.ink.opacity(0.75))
                 .frame(width: 40, height: 40)
                 .background {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(isDone ? Paper.mint : Paper.tile)
+                        .fill(isDone ? Palette.positive : Palette.tile)
                 }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(PlayType.rounded(14, .semibold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                 // Only while something needs doing: the instruction is how to fix it.
                 if !isDone {
                     Text(detail)
@@ -327,72 +322,29 @@ struct PermissionLine: View {
     }
 }
 
-/// The quieter pill, for secondary actions: a soft neutral capsule with a dark label.
-struct SoftPillButtonStyle: ButtonStyle {
+/// The quieter pill, for secondary actions: VoiceInk's clear glass capsule.
+struct SoftPillButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        SoftPill(configuration: configuration)
-    }
-
-    private struct SoftPill: View {
-        let configuration: ButtonStyleConfiguration
-        @Environment(\.isEnabled) private var isEnabled
-
-        var body: some View {
-            configuration.label
-                .font(PlayType.rounded(12, .bold))
-                .foregroundStyle(Paper.ink)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .background(Capsule(style: .continuous).fill(Paper.tile))
-                .overlay(Capsule(style: .continuous).strokeBorder(Paper.hairline, lineWidth: 1))
-                .opacity(isEnabled ? 1 : 0.4)
-                .scaleEffect(configuration.isPressed ? 0.95 : 1)
-                .animation(.spring(response: 0.22, dampingFraction: 0.6), value: configuration.isPressed)
-        }
+        Button(configuration)
+            .buttonStyle(.fenceSoft)
+            .controlSize(.regular)
     }
 }
 
-/// A solid capsule with a soft shadow, so it reads as floating above whatever scrolls
-/// beneath it. Primary is coral; secondary is a white card with a dark label.
-struct FloatingButtonStyle: ButtonStyle {
+/// A glass capsule that floats over whatever scrolls beneath it. Primary is the accent;
+/// secondary is clear glass. Compact matches the app's ordinary buttons; onboarding uses large.
+struct FloatingButtonStyle: PrimitiveButtonStyle {
     let isPrimary: Bool
-    /// The size of the app's ordinary buttons (13 pt, 14 by 8 padding), for floating over a
-    /// compact panel like the block editor. Onboarding uses the larger default.
     var compact = false
 
     func makeBody(configuration: Configuration) -> some View {
-        FloatingButton(configuration: configuration, isPrimary: isPrimary, compact: compact)
-    }
-
-    private struct FloatingButton: View {
-        let configuration: ButtonStyleConfiguration
-        let isPrimary: Bool
-        let compact: Bool
-        @Environment(\.isEnabled) private var isEnabled
-
-        var body: some View {
-            configuration.label
-                .font(compact ? .callout.weight(.semibold) : PlayType.rounded(15, .bold))
-                .foregroundStyle(isPrimary ? Paper.onCoral : Paper.ink)
-                .padding(.horizontal, compact ? Theme.Space.base : 22)
-                .padding(.vertical, compact ? 8 : 12)
-                .background {
-                    Capsule(style: .continuous).fill(isPrimary ? Paper.coral : Paper.card)
-                }
-                .overlay {
-                    if !isPrimary {
-                        Capsule(style: .continuous).strokeBorder(Paper.hairline, lineWidth: 1)
-                    }
-                }
-                .shadow(
-                    color: .black.opacity(isEnabled ? (compact ? 0.16 : 0.18) : 0.05),
-                    radius: compact ? 10 : 16,
-                    y: compact ? 4 : 7
-                )
-                .opacity(isEnabled ? 1 : 0.4)
-                .scaleEffect(configuration.isPressed ? 0.95 : 1)
-                .animation(.spring(response: 0.22, dampingFraction: 0.6), value: configuration.isPressed)
-                .contentShape(Capsule())
+        Group {
+            if isPrimary {
+                Button(configuration).buttonStyle(.fenceProminent)
+            } else {
+                Button(configuration).buttonStyle(.fenceSoft)
+            }
         }
+        .controlSize(compact ? .regular : .large)
     }
 }

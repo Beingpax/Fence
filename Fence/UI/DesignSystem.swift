@@ -43,12 +43,6 @@ enum Theme {
     /// tile without scrolling.
     static let mainWindowMinSize = CGSize(width: 900, height: 620)
 
-    /// Behind the whole window, including under the sidebar's rounded trailing corners.
-    static let workspaceBackground = Paper.background
-
-    /// The content area beside the sidebar. Warm paper, so white cards read on it.
-    static let detailBackground = Paper.background
-
     /// Verdict colours. Deliberately desaturated so the UI stays calm; the pause is the one full-screen surface.
     static func tint(for kind: Verdict.Kind) -> Color {
         switch kind {
@@ -223,123 +217,96 @@ struct BlockBadge: View {
 
 // MARK: - Palette
 
-/// Fence's palette, "Sorbet": coral and mint on warm cream. Chosen by the user on
-/// 25 Nov 2026 from `Studies/palette-compare.html` as the most playful, friendly option,
-/// and the one that sits beside the mascot like family.
+/// Fence's palette, taken from VoiceInk on 9 Dec 2026 (the user's call): the system accent
+/// colour on neutral grey glass, replacing the coral-on-cream "Sorbet".
 ///
 /// Rules:
-/// - **Coral** is the main colour: primary buttons, selection, progress, tags and badges.
-/// - **Mint** means done: an allowed permission, an active block. Nothing else.
-/// - **Neutrals** carry everything else: cream background, white cards, warm near-black text.
+/// - **Accent** (the system accent colour, blue by default) is the main colour: primary
+///   buttons, selection, progress, tags and badges.
+/// - **Positive** (system green) means done: an allowed permission, an active block.
+/// - **Neutrals** carry everything else: a translucent window, frosted white cards, label text.
 /// - **Marigold belongs to the mascot alone** (`MascotPalette`). It isn't in this palette.
-/// - The **system accent colour** is only for controls you switch or pick with.
-/// - Two colours, not a rainbow. No gradients on fills, no tinted washes behind whole cards.
-///
-/// In light mode the fills are a shade deeper than the swatches in the study, so white
-/// text and glyphs on them keep enough contrast.
-enum Paper {
-    // Dark mode needs a wider step between background and card than light mode does:
-    // shadows don't read on a dark background, so the step itself has to carry the depth.
-    static let background = dynamic(
-        light: (255, 246, 238),
-        dark: (29, 22, 20)
-    )
-    static let card = dynamic(
-        light: (255, 255, 255),
-        dark: (43, 34, 32)
-    )
-    /// Body text and strong neutral marks. A warm near-black.
-    static let ink = dynamic(
-        light: (43, 33, 30),
-        dark: (248, 237, 231)
-    )
-    /// Text on an ink fill.
-    static let onInk = dynamic(
-        light: (255, 250, 246),
-        dark: (29, 22, 20)
-    )
-    /// The main colour. #F4573F in light mode (study swatch #FF6A55), #FF8574 in dark.
-    static let coral = dynamic(
-        light: (244, 87, 63),
-        dark: (255, 133, 116)
-    )
-    /// Coral for big solid fills that carry white text: the "now" tile, the bars on the
-    /// Dashboard's timeline and the week calendar. The same in both appearances, because the
-    /// dark-mode coral is a pale salmon that looks washed out as a large fill and makes its
-    /// text dark (26 Nov 2026, the user found the timeline's "On now" colour poor).
-    static let coralSolid = Color(.sRGB, red: 244 / 255, green: 87 / 255, blue: 63 / 255)
-    /// Text and glyphs on `coralSolid`.
-    static let onCoralSolid = Color.white
+enum Palette {
+    /// Behind sheets and windows that can't show the translucent window background.
+    static let background = Color(nsColor: .windowBackgroundColor)
 
-    /// Text and glyphs on a coral fill.
-    static let onCoral = dynamic(
-        light: (255, 255, 255),
-        dark: (43, 12, 6)
-    )
-    /// Coral as small text on cream, such as the step label. Deeper, so it reads.
-    static let coralText = dynamic(
-        light: (214, 72, 52),
-        dark: (255, 143, 128)
-    )
-    /// A whisper of coral, only behind small things like the step label.
-    static let coralSoft = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 255 / 255, green: 133 / 255, blue: 116 / 255, alpha: 0.18)
-            : NSColor(srgbRed: 255 / 255, green: 106 / 255, blue: 85 / 255, alpha: 0.12)
-    })
-    /// Done. #17A877 in light mode (study swatch #20BF8B), #45D9A6 in dark.
-    static let mint = dynamic(
-        light: (23, 168, 119),
-        dark: (69, 217, 166)
-    )
-    /// Text and glyphs on a mint fill.
-    static let onMint = dynamic(
-        light: (255, 255, 255),
-        dark: (6, 41, 28)
-    )
-    /// Behind a neutral icon: a soft tile that reads on a card in both appearances.
-    static let tile = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor.white.withAlphaComponent(0.10)
-            : NSColor.black.withAlphaComponent(0.05)
-    })
-    /// Card and field outlines. Stronger in dark mode, where it does more of the work.
-    static let hairline = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor.white.withAlphaComponent(0.13)
-            : NSColor.black.withAlphaComponent(0.09)
-    })
+    /// Frosted card fill, solid under Reduce Transparency.
+    static var card: Color {
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
+            return adaptive(light: .white, dark: liftedDark)
+        }
+        return adaptive(light: NSColor(white: 1, alpha: 0.8), dark: liftedDark.withAlphaComponent(0.6))
+    }
 
-    static func dynamic(light: (Int, Int, Int), dark: (Int, Int, Int)) -> Color {
+    /// Body text and strong neutral marks.
+    static let ink = Color(nsColor: .labelColor)
+
+    /// The main colour: the system accent.
+    static let accent = Color.accentColor
+    /// Text and glyphs on an accent fill.
+    static let onAccent = Color(nsColor: .alternateSelectedControlTextColor)
+    /// Accent as small text, such as an eyebrow.
+    static let accentText = Color.accentColor
+    /// A whisper of accent, behind small things like a step number.
+    static let accentSoft = Color.accentColor.opacity(0.12)
+
+    /// Big solid fills that carry white text: the "now" tile, the timeline bars and the
+    /// week calendar. VoiceInk's dashboard blue, the same deep tone in both appearances.
+    static let accentSolid = adaptive(
+        light: NSColor(srgbRed: 0x30 / 255, green: 0x43 / 255, blue: 0xFF / 255, alpha: 1),
+        dark: NSColor(srgbRed: 0x42 / 255, green: 0x52 / 255, blue: 0xFF / 255, alpha: 1)
+    )
+    /// Text and glyphs on `accentSolid`.
+    static let onAccentSolid = Color.white
+
+    /// Done.
+    static let positive = Color(nsColor: .systemGreen)
+    /// Text and glyphs on a positive fill.
+    static let onPositive = Color.white
+
+    /// Behind a neutral icon or control.
+    static let tile = Color.primary.opacity(0.06)
+
+    /// Card and field outlines.
+    static var hairline: Color {
+        if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast {
+            return Color(nsColor: .separatorColor)
+        }
+        return adaptive(light: NSColor(white: 0, alpha: 0.09), dark: NSColor(white: 1, alpha: 0.09))
+    }
+
+    /// The faint shadow under a card in light mode.
+    static let cardShadow = adaptive(light: NSColor(white: 0, alpha: 0.05), dark: NSColor(white: 0, alpha: 0))
+
+    /// Dark-mode shade over the sidebar and side panel.
+    static let chrome = adaptive(light: .clear, dark: NSColor(white: 0, alpha: 0.2))
+
+    private static let liftedDark = NSColor(srgbRed: 58 / 255, green: 58 / 255, blue: 60 / 255, alpha: 1)
+
+    static func adaptive(light: NSColor, dark: NSColor) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
-            let rgb = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-            return NSColor(
-                srgbRed: CGFloat(rgb.0) / 255,
-                green: CGFloat(rgb.1) / 255,
-                blue: CGFloat(rgb.2) / 255,
-                alpha: 1
-            )
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
         })
     }
 }
 
 /// Flat badge fills. Each pairs a solid fill with a glyph colour that reads on it.
 enum Swatch {
-    case coral, mint, stone
+    case accent, positive, stone
 
     var fill: Color {
         switch self {
-        case .coral: Paper.coral
-        case .mint: Paper.mint
-        case .stone: Paper.tile
+        case .accent: Palette.accent
+        case .positive: Palette.positive
+        case .stone: Palette.tile
         }
     }
 
     var glyph: Color {
         switch self {
-        case .coral: Paper.onCoral
-        case .mint: Paper.onMint
-        case .stone: Paper.ink.opacity(0.7)
+        case .accent: Palette.onAccent
+        case .positive: Palette.onPositive
+        case .stone: Palette.ink.opacity(0.7)
         }
     }
 }

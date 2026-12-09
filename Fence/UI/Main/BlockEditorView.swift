@@ -12,8 +12,8 @@ import UniformTypeIdentifiers
 /// - **Glass for controls, paper for content.** The panel is Liquid Glass; the sections on it
 ///   are frosted white cards, so glass never sits on glass. Only the floating controls (close,
 ///   Cancel, Save) are glass, the way macOS 26 floats its own toolbar buttons.
-/// - **Sorbet rules.** Coral marks selection and the one primary action; the block's own
-///   colour appears only on its badge. Section icons are coral, everything else neutral.
+/// - **Palette rules.** Accent marks selection and the one primary action; the block's own
+///   colour appears only on its badge. Section icons are accent, everything else neutral.
 /// - **Choices are visible, not hidden in menus.** Schedule and lock are rows of tiles you can
 ///   read at a glance; each one's settings appear right under it.
 /// - **Quick to fill.** The name field is focused for a new block, Return adds a site, popular
@@ -137,10 +137,10 @@ struct BlockInspector: View {
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: "paintpalette.fill")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(Paper.ink.opacity(0.75))
+                            .foregroundStyle(Palette.ink.opacity(0.75))
                             .frame(width: 22, height: 22)
-                            .background(Circle().fill(Paper.card))
-                            .overlay(Circle().strokeBorder(Paper.hairline, lineWidth: 1))
+                            .background(Circle().fill(Palette.card))
+                            .overlay(Circle().strokeBorder(Palette.hairline, lineWidth: 1))
                             .offset(x: 5, y: 5)
                     }
                     .contentShape(Rectangle())
@@ -156,14 +156,14 @@ struct BlockInspector: View {
                 Text(eyebrow.uppercased())
                     .font(PlayType.rounded(11, .bold))
                     .tracking(0.9)
-                    .foregroundStyle(Paper.coralText)
+                    .foregroundStyle(Palette.accentText)
                     .lineLimit(1)
                     .contentTransition(.numericText())
 
                 TextField("Block name", text: $draft.name, prompt: Text("Name this block"))
                     .textFieldStyle(.plain)
                     .font(PlayType.rounded(24, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .focused($isNameFocused)
                     .onSubmit { isNameFocused = false }
             }
@@ -182,7 +182,7 @@ struct BlockInspector: View {
         Button(action: requestClose) {
             Image(systemName: "xmark")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Paper.ink.opacity(0.7))
+                .foregroundStyle(Palette.ink.opacity(0.7))
                 .frame(width: 30, height: 30)
                 .glassEffect(.regular.interactive(), in: Circle())
                 .contentShape(Circle())
@@ -201,15 +201,15 @@ struct BlockInspector: View {
             HStack(spacing: 12) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Paper.onCoral)
+                    .foregroundStyle(Palette.onAccent)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(Paper.coral))
+                    .background(Circle().fill(Palette.accent))
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(savedBlock.lockStatus())
                         .font(PlayType.rounded(14, .semibold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                     Text("You can add to it, but not loosen it.")
                         .font(PlayType.rounded(12))
                         .foregroundStyle(.secondary)
@@ -506,12 +506,12 @@ struct BlockInspector: View {
                 HStack(spacing: 10) {
                     Image(systemName: "plus")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Paper.onCoral)
+                        .foregroundStyle(Palette.onAccent)
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(Paper.coral))
+                        .background(Circle().fill(Palette.accent))
                     Text(draft.list.apps.isEmpty ? "Choose apps to block" : "Choose apps")
                         .font(PlayType.rounded(13, .semibold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
@@ -652,7 +652,7 @@ struct BlockInspector: View {
                         let shown = windows.first { today.map($0.days.contains) ?? false } ?? windows[0]
                         Text(shown.summary)
                             .font(PlayType.rounded(12.5, .semibold))
-                            .foregroundStyle(Paper.ink)
+                            .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                         if windows.count > 1 {
                             Text("and \(windows.count - 1) more")
@@ -664,10 +664,10 @@ struct BlockInspector: View {
                 Spacer(minLength: 8)
                 Label("Edit times", systemImage: "calendar")
                     .font(PlayType.rounded(12, .semibold))
-                    .foregroundStyle(Paper.coralText)
+                    .foregroundStyle(Palette.accentText)
                     .padding(.horizontal, 10)
                     .frame(height: 26)
-                    .background(Capsule(style: .continuous).fill(Paper.coralSoft))
+                    .background(Capsule(style: .continuous).fill(Palette.accentSoft))
                     .fixedSize()
             }
             .padding(.horizontal, 12)
@@ -756,7 +756,7 @@ struct BlockInspector: View {
                         .padding(.horizontal, 4)
                 }
                 .buttonStyle(.glassProminent)
-                .tint(Paper.coral)
+                .tint(Palette.accent)
                 .controlSize(.large)
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(!canSave)
@@ -846,18 +846,16 @@ private enum EditorMetrics {
     static let row: CGFloat = 44
 }
 
-/// A frosted white card. Translucent so the glass panel's light comes through, opaque under
-/// Reduce Transparency.
+/// VoiceInk's grouped card: a frosted fill (solid under Reduce Transparency), a hairline
+/// and the faintest shadow.
 private struct EditorCard: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: EditorMetrics.radius, style: .continuous)
         content
-            .background(shape.fill(reduceTransparency ? Paper.card : Paper.card.opacity(0.8)))
+            .background(shape.fill(Palette.card))
             .clipShape(shape)
-            .overlay { shape.strokeBorder(Paper.hairline, lineWidth: 1) }
-            .shadow(color: .black.opacity(0.035), radius: 8, y: 3)
+            .overlay { shape.strokeBorder(Palette.hairline, lineWidth: 1) }
+            .shadow(color: Palette.cardShadow, radius: 2, y: 1)
     }
 }
 
@@ -865,7 +863,7 @@ private extension View {
     func editorCard() -> some View { modifier(EditorCard()) }
 }
 
-/// A coral icon and a title above a card, the way macOS titles a grouped form section.
+/// A accent icon and a title above a card, the way macOS titles a grouped form section.
 private struct EditorSection<Accessory: View, Content: View>: View {
     let title: String
     let symbol: String
@@ -878,11 +876,11 @@ private struct EditorSection<Accessory: View, Content: View>: View {
             HStack(spacing: 7) {
                 Image(systemName: symbol)
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Paper.coralText)
+                    .foregroundStyle(Palette.accentText)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(PlayType.rounded(14, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
                 if isFrozen {
                     Image(systemName: "lock.fill")
@@ -918,7 +916,7 @@ private struct InsetDivider: View {
 
     var body: some View {
         Rectangle()
-            .fill(Paper.hairline)
+            .fill(Palette.hairline)
             .frame(height: 1)
             .padding(.leading, leading)
     }
@@ -932,7 +930,7 @@ private struct EntryItem: Identifiable {
     let detail: String
     let symbol: String
     var image: NSImage?
-    /// Drawn in soft coral, for something the user added to a pre-made list.
+    /// Drawn in soft accent, for something the user added to a pre-made list.
     var isHighlighted = false
     /// Drawn as an outline, for a page that's let through rather than blocked.
     var isOutlined = false
@@ -980,14 +978,14 @@ private struct EntryChip: View {
                 } else {
                     Image(systemName: item.symbol)
                         .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Paper.ink.opacity(0.5))
+                        .foregroundStyle(Palette.ink.opacity(0.5))
                 }
             }
             .accessibilityHidden(true)
 
             Text(item.title)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
 
@@ -995,9 +993,9 @@ private struct EntryChip: View {
                 Button(action: remove) {
                     Image(systemName: "xmark")
                         .font(.system(size: 7, weight: .heavy))
-                        .foregroundStyle(isHovering ? Paper.onCoral : Paper.ink.opacity(0.55))
+                        .foregroundStyle(isHovering ? Palette.onAccent : Palette.ink.opacity(0.55))
                         .frame(width: 15, height: 15)
-                        .background(Circle().fill(isHovering ? Paper.coral : Paper.ink.opacity(0.08)))
+                        .background(Circle().fill(isHovering ? Palette.accent : Palette.ink.opacity(0.08)))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -1010,9 +1008,9 @@ private struct EntryChip: View {
         .padding(.vertical, 5)
         .background {
             if item.isOutlined {
-                Capsule(style: .continuous).strokeBorder(Paper.ink.opacity(0.22), lineWidth: 1)
+                Capsule(style: .continuous).strokeBorder(Palette.ink.opacity(0.22), lineWidth: 1)
             } else {
-                Capsule(style: .continuous).fill(item.isHighlighted ? Paper.coralSoft : Paper.tile)
+                Capsule(style: .continuous).fill(item.isHighlighted ? Palette.accentSoft : Palette.tile)
             }
         }
         .contentShape(Capsule())
@@ -1063,16 +1061,16 @@ private struct RuleInput<Accessory: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                // The same coral circle as "Choose apps" (26 Nov 2026, the user's call).
+                // The same accent circle as "Choose apps" (26 Nov 2026, the user's call).
                 // It adds what's typed, or puts the cursor in the field when it's empty.
                 Button {
                     if trimmed.isEmpty { isFocused = true } else { submit() }
                 } label: {
                     Image(systemName: symbol)
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Paper.onCoral)
+                        .foregroundStyle(Palette.onAccent)
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(Paper.coral))
+                        .background(Circle().fill(Palette.accent))
                         .contentShape(Circle())
                         .contentTransition(.symbolEffect(.replace))
                 }
@@ -1102,7 +1100,7 @@ private struct RuleInput<Accessory: View>: View {
             if let line = error ?? hint {
                 Text(line)
                     .font(.system(size: 11.5))
-                    .foregroundStyle(error == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Paper.coralText))
+                    .foregroundStyle(error == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.accentText))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 50)
                     .padding(.trailing, 14)
@@ -1159,7 +1157,7 @@ private struct AddModeToggle: View {
                     : "Unlock this block to allow pages")
         }
         .padding(2)
-        .background(Capsule(style: .continuous).fill(Paper.tile))
+        .background(Capsule(style: .continuous).fill(Palette.tile))
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Block or allow")
@@ -1177,13 +1175,13 @@ private struct AddModeToggle: View {
         } label: {
             Text(title)
                 .font(PlayType.rounded(11.5, .semibold))
-                .foregroundStyle(isSelected ? Paper.ink : Paper.ink.opacity(isDisabled ? 0.3 : 0.6))
+                .foregroundStyle(isSelected ? Palette.ink : Palette.ink.opacity(isDisabled ? 0.3 : 0.6))
                 .padding(.horizontal, 10)
                 .frame(height: 22)
                 .background {
                     if isSelected {
                         Capsule(style: .continuous)
-                            .fill(Paper.card)
+                            .fill(Palette.card)
                             .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
                             .matchedGeometryEffect(id: "selection", in: namespace)
                     }
@@ -1200,8 +1198,8 @@ private struct AddModeToggle: View {
 // MARK: - Choices
 
 /// One mode in a row of them (when it's on): an icon and a short title, drawn exactly like
-/// a pre-made list's `ListPill` (26 Nov 2026, the user's call): solid coral once chosen,
-/// a soft tile otherwise, a coral wash on hover.
+/// a pre-made list's `ListPill` (26 Nov 2026, the user's call): solid accent once chosen,
+/// a soft tile otherwise, a accent wash on hover.
 private struct ModePill: View {
     let symbol: String
     let title: String
@@ -1220,12 +1218,12 @@ private struct ModePill: View {
                     .font(PlayType.rounded(12, .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? Paper.onCoral : Paper.ink.opacity(0.8))
+            .foregroundStyle(isSelected ? Palette.onAccent : Palette.ink.opacity(0.8))
             .padding(.horizontal, 11)
             .frame(height: 28)
             .background(
                 Capsule(style: .continuous)
-                    .fill(isSelected ? Paper.coral : (isHovering ? Paper.coralSoft : Paper.tile))
+                    .fill(isSelected ? Palette.accent : (isHovering ? Palette.accentSoft : Palette.tile))
             )
             .contentShape(Capsule())
         }
@@ -1280,14 +1278,14 @@ private struct LockPicker: View {
                 LockTile(method: method, isSelected: method != .none)
                 Text(method.shortTitle)
                     .font(PlayType.rounded(13, .semibold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .contentTransition(.opacity)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 24, height: 24)
-                    .background(Circle().fill(isHovering || isOpen ? Paper.tile : Color.clear))
+                    .background(Circle().fill(isHovering || isOpen ? Palette.tile : Color.clear))
             }
             .padding(.horizontal, 12)
             .frame(minHeight: EditorMetrics.row)
@@ -1327,7 +1325,7 @@ private struct LockOptionRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(method.shortTitle)
                         .font(PlayType.rounded(13, .semibold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                     Text(method.pickerLine)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
@@ -1337,14 +1335,14 @@ private struct LockOptionRow: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Paper.coralText)
+                        .foregroundStyle(Palette.accentText)
                 }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 7)
             .background(
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(isHovering ? Paper.coralSoft : Color.clear)
+                    .fill(isHovering ? Palette.accentSoft : Color.clear)
             )
             .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
@@ -1356,7 +1354,7 @@ private struct LockOptionRow: View {
     }
 }
 
-/// The method's icon on a small rounded tile: coral when chosen, a soft tile otherwise.
+/// The method's icon on a small rounded tile: accent when chosen, a soft tile otherwise.
 private struct LockTile: View {
     let method: LockMethod
     let isSelected: Bool
@@ -1364,11 +1362,11 @@ private struct LockTile: View {
     var body: some View {
         Image(systemName: method.symbol)
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(isSelected ? Paper.onCoral : Paper.ink.opacity(0.7))
+            .foregroundStyle(isSelected ? Palette.onAccent : Palette.ink.opacity(0.7))
             .frame(width: 28, height: 28)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected ? Paper.coral : Paper.tile)
+                    .fill(isSelected ? Palette.accent : Palette.tile)
             )
             .accessibilityHidden(true)
     }
@@ -1406,7 +1404,7 @@ private struct InlineChoices<Value: Hashable>: View {
     }
 }
 
-/// A capsule choice. The chosen one fills with coral.
+/// A capsule choice. The chosen one fills with accent.
 private struct ChoicePill: View {
     let title: String
     let isSelected: Bool
@@ -1417,10 +1415,10 @@ private struct ChoicePill: View {
             Text(title)
                 .font(PlayType.rounded(12, .semibold))
                 .monospacedDigit()
-                .foregroundStyle(isSelected ? Paper.onCoral : Paper.ink.opacity(0.8))
+                .foregroundStyle(isSelected ? Palette.onAccent : Palette.ink.opacity(0.8))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Capsule(style: .continuous).fill(isSelected ? Paper.coral : Paper.tile))
+                .background(Capsule(style: .continuous).fill(isSelected ? Palette.accent : Palette.tile))
                 .contentShape(Capsule())
         }
         .buttonStyle(SquishButtonStyle())
@@ -1477,13 +1475,13 @@ private struct UntilTimeChooser: View {
             Text(time.formatted)
                 .font(PlayType.rounded(15, .bold))
                 .monospacedDigit()
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .contentTransition(.numericText())
                 .frame(minWidth: 72)
             stepButton(symbol: "plus", label: "Fifteen minutes later", by: 15)
         }
         .padding(3)
-        .background(Capsule(style: .continuous).fill(Paper.tile))
+        .background(Capsule(style: .continuous).fill(Palette.tile))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Locked until \(time.formatted)")
     }
@@ -1504,9 +1502,9 @@ private struct UntilTimeChooser: View {
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(Paper.ink.opacity(0.75))
+                .foregroundStyle(Palette.ink.opacity(0.75))
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(Paper.card))
+                .background(Circle().fill(Palette.card))
                 .contentShape(Circle())
         }
         .buttonStyle(SquishButtonStyle())
@@ -1514,7 +1512,7 @@ private struct UntilTimeChooser: View {
     }
 }
 
-/// A small, quiet shortcut under a main control: outlined text, coral once it's the value.
+/// A small, quiet shortcut under a main control: outlined text, accent once it's the value.
 private struct QuickPick: View {
     let title: String
     let isSelected: Bool
@@ -1525,13 +1523,13 @@ private struct QuickPick: View {
             Text(title)
                 .font(PlayType.rounded(11.5, .semibold))
                 .monospacedDigit()
-                .foregroundStyle(isSelected ? Paper.coralText : Color.secondary)
+                .foregroundStyle(isSelected ? Palette.accentText : Color.secondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Capsule(style: .continuous).fill(isSelected ? Paper.coralSoft : Color.clear))
+                .background(Capsule(style: .continuous).fill(isSelected ? Palette.accentSoft : Color.clear))
                 .overlay {
                     Capsule(style: .continuous)
-                        .strokeBorder(isSelected ? Paper.coral.opacity(0.5) : Paper.hairline, lineWidth: 1)
+                        .strokeBorder(isSelected ? Palette.accent.opacity(0.5) : Palette.hairline, lineWidth: 1)
                 }
                 .contentShape(Capsule())
         }
@@ -1590,11 +1588,11 @@ private struct AppearancePicker: View {
                     } label: {
                         Image(systemName: option)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(isSelected ? Color.white : Paper.ink.opacity(0.7))
+                            .foregroundStyle(isSelected ? Color.white : Palette.ink.opacity(0.7))
                             .frame(width: 38, height: 38)
                             .background {
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(isSelected ? AnyShapeStyle(tint.color) : AnyShapeStyle(Paper.tile))
+                                    .fill(isSelected ? AnyShapeStyle(tint.color) : AnyShapeStyle(Palette.tile))
                             }
                             .contentShape(Rectangle())
                     }
@@ -1611,7 +1609,7 @@ private struct AppearancePicker: View {
 // MARK: - Pre-made lists
 
 /// One pre-made list as a pill inside the Websites card: click the name to put the list in
-/// this block (solid coral once it's in), or the sliders beside it to see and edit it.
+/// this block (solid accent once it's in), or the sliders beside it to see and edit it.
 private struct ListPill: View {
     let list: PreMadeList
     let isOn: Bool
@@ -1651,7 +1649,7 @@ private struct ListPill: View {
             .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
 
             Rectangle()
-                .fill(isOn ? Paper.onCoral.opacity(0.35) : Paper.hairline)
+                .fill(isOn ? Palette.onAccent.opacity(0.35) : Palette.hairline)
                 .frame(width: 1, height: 14)
 
             Button(action: onOpen) {
@@ -1664,10 +1662,10 @@ private struct ListPill: View {
             .help("See and edit \(list.title)")
             .accessibilityLabel("Edit \(list.title)")
         }
-        .foregroundStyle(isOn ? Paper.onCoral : Paper.ink.opacity(0.8))
+        .foregroundStyle(isOn ? Palette.onAccent : Palette.ink.opacity(0.8))
         .background(
             Capsule(style: .continuous)
-                .fill(isOn ? Paper.coral : (isHovering ? Paper.coralSoft : Paper.tile))
+                .fill(isOn ? Palette.accent : (isHovering ? Palette.accentSoft : Palette.tile))
         )
         .contentShape(Capsule())
         .onHover { isHovering = $0 }
@@ -1718,7 +1716,7 @@ private struct PreMadeListEditor: View {
                         .init(.words, "Words", symbol: "textformat"),
                         .init(.apps, "Apps", symbol: "app.badge"),
                     ],
-                    tint: Paper.coral
+                    tint: Palette.accent
                 )
                 .frame(width: 290)
 
@@ -1733,14 +1731,14 @@ private struct PreMadeListEditor: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
 
-            Rectangle().fill(Paper.hairline).frame(height: 1)
+            Rectangle().fill(Palette.hairline).frame(height: 1)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if !canLoosen {
                         Label("A locked block uses this list. You can add to it, but not take anything off.", systemImage: "lock.fill")
                             .font(PlayType.rounded(12, .medium))
-                            .foregroundStyle(Paper.coralText)
+                            .foregroundStyle(Palette.accentText)
                     }
 
                     switch pane {
@@ -1764,13 +1762,13 @@ private struct PreMadeListEditor: View {
                     .padding(.horizontal, 6)
             }
             .buttonStyle(.glassProminent)
-            .tint(Paper.coral)
+            .tint(Palette.accent)
             .controlSize(.large)
             .keyboardShortcut(.cancelAction)
             .padding(18)
         }
         .frame(width: 540, height: 600)
-        .background(Paper.background.ignoresSafeArea())
+        .background(AppSheetBackground())
         .onAppear { installed.loadIfNeeded() }
         .onChange(of: pane) { _, _ in search = "" }
         .sheet(isPresented: $isShowingAppPicker) {
@@ -1791,15 +1789,15 @@ private struct PreMadeListEditor: View {
         HStack(spacing: 12) {
             Image(systemName: list.symbol)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Paper.onCoral)
+                .foregroundStyle(Palette.onAccent)
                 .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Paper.coral))
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.accent))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(list.title)
                     .font(PlayType.rounded(20, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                 Text(summary)
                     .font(PlayType.rounded(12))
                     .foregroundStyle(.secondary)
@@ -1814,7 +1812,7 @@ private struct PreMadeListEditor: View {
                 }
                 .buttonStyle(.plain)
                 .font(PlayType.rounded(12, .semibold))
-                .foregroundStyle(Paper.coralText)
+                .foregroundStyle(Palette.accentText)
                 .help("Undo every change you’ve made to this list")
             }
         }
@@ -1942,10 +1940,10 @@ private struct PreMadeListEditor: View {
             } label: {
                 Label("Choose apps", systemImage: "plus")
                     .font(PlayType.rounded(12, .semibold))
-                    .foregroundStyle(Paper.onCoral)
+                    .foregroundStyle(Palette.onAccent)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(Capsule(style: .continuous).fill(Paper.coral))
+                    .background(Capsule(style: .continuous).fill(Palette.accent))
                     .contentShape(Capsule())
             }
             .buttonStyle(SquishButtonStyle())
@@ -2040,7 +2038,7 @@ private struct SealedNote: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Paper.tile))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.tile))
     }
 }
 
@@ -2056,10 +2054,10 @@ private struct ImportButton: View {
             Button(action: action) {
                 Label("Import", systemImage: "square.and.arrow.down")
                     .font(PlayType.rounded(12, .semibold))
-                    .foregroundStyle(Paper.ink.opacity(0.8))
+                    .foregroundStyle(Palette.ink.opacity(0.8))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(Capsule(style: .continuous).fill(Paper.tile))
+                    .background(Capsule(style: .continuous).fill(Palette.tile))
                     .contentShape(Capsule())
             }
             .buttonStyle(SquishButtonStyle())
@@ -2096,7 +2094,7 @@ private struct HelpCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
                 .font(PlayType.rounded(14, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
             content
         }
         .padding(16)
@@ -2113,12 +2111,12 @@ private struct HelpExample: View {
         GridRow(alignment: .firstTextBaseline) {
             Text(example)
                 .font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Paper.tile))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Palette.tile))
                 .gridColumnAlignment(.leading)
             Text(meaning)
                 .font(.system(size: 12))
@@ -2141,11 +2139,11 @@ private struct HelpFile: View {
                 .foregroundStyle(.secondary)
             Text(contents)
                 .font(.system(size: 11.5, design: .monospaced))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Paper.tile))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.tile))
                 .textSelection(.enabled)
         }
     }
@@ -2165,7 +2163,7 @@ private struct WebsiteHelp: View {
 
             Text("Switch to Allow")
                 .font(PlayType.rounded(12, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
                 HelpExample(example: "youtube.com/watch", meaning: "Opens, even with YouTube blocked")
             }
@@ -2347,7 +2345,7 @@ struct AppPickerView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Choose apps")
                         .font(PlayType.rounded(20, .bold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                     Text(selected.isEmpty ? "Nothing chosen yet" : "\(selected.count) chosen")
                         .font(PlayType.rounded(12))
                         .foregroundStyle(.secondary)
@@ -2361,7 +2359,7 @@ struct AppPickerView: View {
             .padding(.top, 18)
             .padding(.bottom, 14)
 
-            Rectangle().fill(Paper.hairline).frame(height: 1)
+            Rectangle().fill(Palette.hairline).frame(height: 1)
 
             if catalog.isLoading {
                 ProgressView("Looking for apps…")
@@ -2400,13 +2398,13 @@ struct AppPickerView: View {
                     .padding(.horizontal, 6)
             }
             .buttonStyle(.glassProminent)
-            .tint(Paper.coral)
+            .tint(Palette.accent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .padding(18)
         }
         .frame(width: 640, height: 520)
-        .background(Paper.background.ignoresSafeArea())
+        .background(AppSheetBackground())
         .onAppear { catalog.loadIfNeeded() }
     }
 }
@@ -2430,17 +2428,17 @@ private struct AppTile: View {
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 15))
-                    .foregroundStyle(isSelected ? AnyShapeStyle(Paper.coral) : AnyShapeStyle(.quaternary))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.quaternary))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(shape.fill(isSelected ? Paper.coralSoft : (isHovering ? Paper.card : Paper.card.opacity(0.7))))
+            .background(shape.fill(isSelected ? Palette.accentSoft : (isHovering ? Palette.card : Palette.card.opacity(0.7))))
             .overlay {
-                shape.strokeBorder(isSelected ? Paper.coral : Paper.hairline, lineWidth: isSelected ? 1.5 : 1)
+                shape.strokeBorder(isSelected ? Palette.accent : Palette.hairline, lineWidth: isSelected ? 1.5 : 1)
             }
             .contentShape(shape)
         }

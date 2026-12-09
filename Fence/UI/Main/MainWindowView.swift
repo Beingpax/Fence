@@ -55,12 +55,11 @@ struct MainWindowView: View {
 
         HStack(spacing: 0) {
             Sidebar()
+                // Above the detail, so detail layers can reach under its rounded corners.
+                .zIndex(1)
 
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    Theme.detailBackground.ignoresSafeArea(.container, edges: .top)
-                }
         }
         .slidingPanel(isPresented: $isInspectorPresented, width: 440, onOutsideClick: {
             inspectorDismissalRequest += 1
@@ -74,12 +73,10 @@ struct MainWindowView: View {
             }
         }
         .frame(minWidth: Theme.mainWindowMinSize.width, minHeight: Theme.mainWindowMinSize.height)
-        .background {
-            Theme.workspaceBackground.ignoresSafeArea(.container, edges: .top)
-        }
-        // Content runs to the very top of the window, under the hidden title bar.
-        // Without this the sidebar and the panel both stop short of the traffic lights.
-        .ignoresSafeArea(.container, edges: .top)
+        // Behind everything, so it also shows under the sidebar's rounded trailing corners.
+        // Only the sidebar and the panel run under the title bar, as in VoiceInk; pages
+        // start below it.
+        .background(AppWindowBackground())
         .onChange(of: model.newBlock?.id, initial: true) { _, id in
             guard id != nil else { return }
             selectedBlockID = nil
@@ -178,9 +175,9 @@ private struct Sidebar: View {
 /// Switching off a block locked with a typing code. Redesigned on 26 Nov 2026, when the user
 /// found the old one (a grid of letter tiles above a separate field) too busy: now the code
 /// is one card of text in groups of four, and you type straight into it. Typed characters
-/// fade, the next one is underlined in coral, and a wrong one turns red as soon as it's
+/// fade, the next one is underlined in accent, and a wrong one turns red as soon as it's
 /// typed, so there's nothing to decode after pressing Unlock. A bar fills as you go and
-/// turns mint once the code is right; Unlock only works then.
+/// turns green once the code is right; Unlock only works then.
 struct RandomStringUnlockView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -210,10 +207,10 @@ struct RandomStringUnlockView: View {
                 Text("TYPING CODE")
                     .font(PlayType.rounded(11, .bold))
                     .tracking(1)
-                    .foregroundStyle(Paper.coralText)
+                    .foregroundStyle(Palette.accentText)
                 Text("Unlock \(block.name)")
                     .font(PlayType.rounded(22, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -240,9 +237,7 @@ struct RandomStringUnlockView: View {
         }
         .padding(28)
         .frame(width: 460)
-        .background {
-            Paper.background.ignoresSafeArea()
-        }
+        .background(AppSheetBackground())
         .onAppear {
             if let code = model.store.createUnlockChallenge(for: block.id) {
                 challenge = code
@@ -264,10 +259,10 @@ struct RandomStringUnlockView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
             .padding(.vertical, 18)
-            .background(shape.fill(Paper.card))
+            .background(shape.fill(Palette.card))
             .overlay {
                 shape
-                    .strokeBorder(isFocused ? Paper.coral : Paper.hairline, lineWidth: isFocused ? 1.5 : 1)
+                    .strokeBorder(isFocused ? Palette.accent : Palette.hairline, lineWidth: isFocused ? 1.5 : 1)
                     .allowsHitTesting(false)
             }
             .textSelection(.disabled)
@@ -297,16 +292,16 @@ struct RandomStringUnlockView: View {
             var piece = AttributedString(String(character))
             if index < entered.count {
                 if entered[index] == character {
-                    piece.swiftUI.foregroundColor = Paper.ink.opacity(0.22)
+                    piece.swiftUI.foregroundColor = Palette.ink.opacity(0.22)
                 } else {
                     piece.swiftUI.foregroundColor = .red
                     piece.swiftUI.backgroundColor = .red.opacity(0.14)
                 }
             } else if index == entered.count, isFocused {
-                piece.swiftUI.foregroundColor = Paper.coralText
-                piece.swiftUI.underlineStyle = Text.LineStyle(pattern: .solid, color: Paper.coral)
+                piece.swiftUI.foregroundColor = Palette.accentText
+                piece.swiftUI.underlineStyle = Text.LineStyle(pattern: .solid, color: Palette.accent)
             } else {
-                piece.swiftUI.foregroundColor = Paper.ink
+                piece.swiftUI.foregroundColor = Palette.ink
             }
             text += piece
         }
@@ -320,9 +315,9 @@ struct RandomStringUnlockView: View {
             HStack(spacing: 10) {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Paper.tile)
+                        Capsule().fill(Palette.tile)
                         Capsule()
-                            .fill(isComplete ? Paper.mint : Paper.coral)
+                            .fill(isComplete ? Palette.positive : Palette.accent)
                             .frame(width: proxy.size.width * progress)
                     }
                 }

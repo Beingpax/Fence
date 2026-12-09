@@ -47,8 +47,8 @@ struct PauseRequest {
 
 /// What the person chose in the pause.
 enum PauseEvent {
-    /// Close it, with the feeling they named and what they wrote about it, if they named one.
-    /// Closing before naming a feeling carries neither.
+    /// Close it, with the answer they picked and what they wrote, if they picked one.
+    /// Closing before picking an answer carries neither.
     case close(UrgeReason?, reflection: String?)
     /// "I need it": the wait has ended and access can start. `note` is what they wrote.
     case takeBreak(minutes: Int, note: String)

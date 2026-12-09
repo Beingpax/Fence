@@ -102,6 +102,9 @@ final class BlockStore {
 
     var activeBlocks: [Block] { blocks.filter { $0.isActive() } }
 
+    /// Whether any block gives the background helper work. See `Block.needsHelper`.
+    func needsHelper(at date: Date = Date()) -> Bool { blocks.contains { $0.needsHelper(at: date) } }
+
     /// Which blocks were active at the last change or engine tick. A schedule opens and
     /// closes without editing anything, so a view reading only `blocks` never hears about
     /// it: the menu bar count stayed stale until the next edit. Views read these instead;

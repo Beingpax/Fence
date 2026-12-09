@@ -6,7 +6,7 @@ Fence is a local app and website blocker for Apple Silicon Macs running macOS 26
 
 Create a block from **Blocks → New block**, then add websites, paths or apps. Choose **Always**, **Schedule**, or **None**. For **None**, right-click the block in the menu bar to start a timed run.
 
-Save applies the edits in the block inspector. On any block, choose “I need it” on the pause, write at least 20 words about why, and pick 2 or 5 minutes of access. Your choice starts a 15-second countdown. When it ends, you get the full 2 or 5 minutes on the matched site, path, or app; the rest of the block stays on. When a blocked site or app comes up, a card gives you ten seconds to close it yourself; closing it then counts as turning back, with no pause. Still open after ten seconds, the screen pauses. Every pause is the same: one five-second breath, then “What’s pulling you here?” Pick an answer, add a few words if you like, and the tab closes or the app quits. Every pause and its words are kept on the Journal page.
+Save applies the edits in the block inspector. On any block, choose “I need it” on the pause, write at least 20 words about why, and pick 2 or 5 minutes of access. Your choice starts a 15-second countdown. When it ends, you get the full 2 or 5 minutes on the matched site, path, or app; the rest of the block stays on. When a blocked site or app comes up, a card gives you ten seconds to close it yourself; closing it then counts as turning back, with no pause. Still open after ten seconds, the screen pauses. Every pause is the same: one five-second breath, then “What brought you here?”: Just habit, Seeing what’s new, Killing time, Earned a break, Avoiding a task, or I need it. Pick an answer and press Close: the tab closes or the app quits. Only “I need it” asks you to write. Every pause and its words are kept on the Journal page.
 
 Active website, path and app rules trigger the full-screen pause. Optional drift hints use keywords in the foreground window title.
 
@@ -68,7 +68,7 @@ Detection depends on a supported foreground browser exposing the address and tit
 
 ## Permissions
 
-Onboarding requires **Background blocking**. Fence registers its helper directly. If macOS asks for approval, **Open Login Items** takes you to **Login Items & Extensions**, where you can enable Fence under **App Background Activity**. Once set up, the helper stays registered even when all blocks are off.
+Onboarding requires **Background blocking**. Fence registers its helper directly. If macOS asks for approval, **Open Login Items** takes you to **Login Items & Extensions**, where you can enable Fence under **App Background Activity**. Once set up, the helper stays registered, but it only runs while a block is on or locked: with every block off it quits, and Fence starts it again when you switch one on.
 
 Fence uses browser access to read the active page and send the shortcut that closes a blocked tab. You can set it up in Fence under **Settings → Permissions** or during onboarding. In **System Settings → Privacy & Security**, the permission appears as **Accessibility** on macOS 26, **Device Control and Data Access** on 27.0–27.2, and **System & App Protection Override** on 27.3 and later. If macOS offers **Choose Apps**, select the browsers you want Fence to block. Reading a page and sending a shortcut are separate system checks.
 

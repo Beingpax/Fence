@@ -19,10 +19,10 @@ struct MascotGallery: View {
                     Text("\(MascotMood.allCases.count) MOODS")
                         .font(PlayType.rounded(11, .bold))
                         .tracking(0.9)
-                        .foregroundStyle(Paper.coralText)
+                        .foregroundStyle(Palette.accentText)
                     Text("\(Mascot.name)’s gallery")
                         .font(PlayType.rounded(26, .bold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
@@ -58,7 +58,7 @@ struct MascotGallery: View {
             .scrollIndicators(.never)
         }
         .frame(width: 780, height: 720)
-        .background(Paper.background)
+        .background(AppSheetBackground())
     }
 }
 
@@ -139,8 +139,8 @@ private extension MascotGallery {
                 .reward(firstLine(PauseCopy.turnedBack, .proud), when: "Turning back: a line about strength"),
                 .reward(PauseCopy.turnedBackAgain[0], when: "Turning back on a repeat reach"),
                 .reward(PauseCopy.changedMind[0], when: "Closing after “I need it”"),
-                .reward(PauseCopy.turnedBackBecause[.stuck]?.first ?? PauseCopy.turnedBack[0],
-                        when: "Turning back after “This is hard”"),
+                .reward(PauseCopy.turnedBackBecause[.avoiding]?.first ?? PauseCopy.turnedBack[0],
+                        when: "Turning back after “Avoiding a task”"),
             ]),
             GallerySection(title: "Access and problems", examples: [
                 GalleryExample(mood: .resting, when: "“I need it” access, counting down", surface: .nudge(NudgeContent(
@@ -189,10 +189,10 @@ private struct ExampleTile: View {
             HStack(spacing: PlayRhythm.tile) {
                 Text(example.mood.title)
                     .font(PlayType.rounded(11, .bold))
-                    .foregroundStyle(Paper.coralText)
+                    .foregroundStyle(Palette.accentText)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Capsule(style: .continuous).fill(Paper.coralSoft))
+                    .background(Capsule(style: .continuous).fill(Palette.accentSoft))
                 Text(example.when)
                     .font(PlayType.rounded(12, .semibold))
                     .foregroundStyle(.secondary)
@@ -218,7 +218,7 @@ private struct ExampleTile: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(PlayType.rounded(16, .bold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                     Text(detail)
                         .font(PlayType.rounded(12))
                         .foregroundStyle(.secondary)

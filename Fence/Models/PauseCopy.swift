@@ -11,11 +11,19 @@ import Foundation
 /// - **A friend, not a warden.** Warm, a little wry, always on the person's side. The urge
 ///   is "the pull" or "the habit", never the person. No shame.
 /// - **True to the moment.** Pause lines come during one breath, before the question. Praise
-///   comes after naming a feeling, writing why and closing. Heads-up praise may follow a
-///   switch to another app, so it says "moved on", never "closed". Nothing assumes work.
+///   comes after picking an answer and closing; only "I need it" involves writing. Lines
+///   for an answer speak to that answer alone. Heads-up praise may follow a switch to
+///   another app, so it says "moved on", never "closed". An app match quits the app, so
+///   general lines never say "tab". Nothing assumes work.
 /// - **Nothing made up.** No numbers ("ten minutes saved"), no promises ("it gets easier
 ///   from here"), no scores or streaks: a tally makes it a machine keeping score.
 /// - **Say what they did** rather than grading them; a little warmth is fine.
+/// - **Follow on logically.** Pause lines stay up through the question and the answer, so
+///   they never guess the answer ("that's the habit") or promise the feed back ("nothing is
+///   going anywhere"). General praise may follow any answer, a tab or an app, so it never
+///   assumes work, a break, or what comes next ("back to it"). After "I need it", Close
+///   works before a word is written, so those lines never assume they wrote. An answer's
+///   lines never repeat its screen's title straight after it.
 /// - **Fits the card.** Praise titles about 30 characters at most, the line under them two
 ///   lines of the nudge card (about 70 characters). Pause titles under about six words.
 /// - No exclamation marks.
@@ -30,20 +38,20 @@ enum PauseCopy {
     static let firstReach: [Line] = [
         ("Take a breath.", "In slowly, out slower."),
         ("Hey. Just a moment.", "Let your shoulders drop for one breath."),
-        ("Pause here.", "One breath, then a quick word on what pulled you."),
-        ("Before you go in.", "Take one slow breath with me."),
+        ("Pause here.", "One breath, then tell me what brought you here."),
+        ("Before anything else.", "Take one slow breath with me."),
         ("Let’s slow down.", "The next click can wait a few seconds."),
         ("A moment first.", "Unclench your jaw and breathe out."),
         ("Breathe with me.", "In through your nose, out through your mouth."),
-        ("One breath.", "That’s all this asks of you."),
+        ("One breath.", "Then one quick question."),
         ("Hands off for a second.", "Let them rest while you breathe."),
         ("Look up for a moment.", "Rest your eyes on something far away."),
         ("A small pause.", "Notice what you were reaching for."),
         ("Easy does it.", "Drop your shoulders and let the breath out."),
-        ("Here’s a breath.", "Take it slowly. Nothing is going anywhere."),
+        ("Here’s a breath.", "Take it slowly. There’s no rush."),
         ("Just a beat.", "Feel your feet on the floor."),
         ("Hey, it’s okay.", "This is a pause, not a wall."),
-        ("Catch your breath.", "Then we’ll see what pulled you here."),
+        ("Catch your breath.", "Then we’ll see what brought you here."),
         ("Notice the pull.", "No need to fight it. Just breathe."),
         ("A moment to land.", "Let your breathing slow down on its own."),
         ("Five seconds.", "One breath in, one long breath out."),
@@ -52,6 +60,7 @@ enum PauseCopy {
         ("Quick pause.", "Soften your face and breathe out."),
         ("Stay with me a second.", "One calm breath before anything else."),
         ("Here, for a breath.", "Let your eyes rest away from the screen."),
+        ("That was quick.", "Habits move faster than thought. Breathe and catch up."),
     ]
 
     /// The second reach within an hour. The pause is the same every time; only the words
@@ -75,7 +84,7 @@ enum PauseCopy {
         ("Hey, you.", "Same pause as before. You know the way."),
         ("A familiar pull.", "Breathe first. You’ll name it in a moment."),
         ("Again, gently.", "Nothing to prove here. Just breathe."),
-        ("Still curious?", "Breathe first. The feed isn’t going anywhere."),
+        ("Here again, so soon.", "That’s okay. Let one breath go by."),
         ("The habit’s knocking.", "You don’t have to answer. Breathe."),
     ]
 
@@ -98,7 +107,7 @@ enum PauseCopy {
         ("A heavy pull.", "You don’t have to fight it. Just breathe."),
         ("Quiet for a moment.", "Close your eyes for this breath if you like."),
         ("Give it a breath.", "Urges rise, peak and fade. Let this one fade."),
-        ("Hey, take care.", "This might be a sign you need a real rest."),
+        ("Feeds are built to pull.", "That’s not a flaw in you. Breathe."),
         ("Stay here a moment.", "Naming the pull loosens its grip."),
         ("One more pause.", "Same breath, same choice. You’ve got this."),
     ]
@@ -163,12 +172,12 @@ enum PauseCopy {
 
     // MARK: Turning back
 
-    /// After the pause: named, written, closed. Shown on a first reach, alternating with
-    /// the lines for the feeling they named.
+    /// After the pause: answered and closed. Shown on a first reach, alternating with the
+    /// lines for the answer they picked.
     static let turnedBack: [Reward] = [
-        ("Nicely done.", "You noticed, you chose, you closed. That’s the habit.", .happy),
-        ("Back to it.", "The feed stays closed. Your time stays yours.", .happy),
-        ("Good call.", "That tab won’t miss you.", .happy),
+        ("Nicely done.", "You noticed, you named it, you closed it.", .happy),
+        ("That’s that.", "The feed stays closed. Your time stays yours.", .happy),
+        ("Good call.", "That feed won’t miss you.", .happy),
         ("There you go.", "Breathe, name it, close it. That’s the whole method.", .happy),
         ("Way to go.", "Your attention is yours again.", .cheer),
         ("That counts.", "Every close teaches your brain a new default.", .proud),
@@ -177,28 +186,28 @@ enum PauseCopy {
         ("Quiet win.", "Nobody saw it, and it still counts.", .happy),
         ("Back in charge.", "The habit pushed. You pushed back.", .proud),
         ("Well chosen.", "That’s time you get to keep.", .happy),
-        ("Nice save.", "Each time you do this, the next one gets a little easier.", .cheer),
+        ("Nice save.", "Each turn back is practice for the next one.", .cheer),
         ("You turned around.", "That’s the part that matters.", .happy),
-        ("Clean exit.", "No scrolling, no regret.", .happy),
-        ("Focus wins this one.", "Back to what you were doing.", .cheer),
+        ("Clean exit.", "Out before the feed got its hooks in.", .happy),
+        ("You win this round.", "The feed doesn’t.", .cheer),
         ("Look who’s in charge.", "Hint: it isn’t the algorithm.", .proud),
         ("Calm and done.", "No drama. Just a better choice.", .happy),
         ("Small win.", "Small wins are how big changes happen.", .happy),
         ("That felt good, right?", "Remember this feeling next time.", .happy),
-        ("Back to the good stuff.", "Whatever you sat down to do.", .happy),
-        ("Thank you.", "Signed, the part of you that wanted to focus.", .happy),
+        ("Off to something better.", "Whatever you pick beats what the feed would have picked.", .happy),
+        ("Thank you.", "Signed, the part of you that set this block.", .happy),
         ("Respect.", "You kept a promise to yourself.", .proud),
-        ("That’s character.", "Scrolling was easier. You didn’t.", .proud),
-        ("Self-respect looks like that.", "Choosing focus is a kind of kindness.", .proud),
-        ("Ahh, quieter.", "Your brain thanks you for the break from the noise.", .happy),
+        ("That’s character.", "Scrolling was the easy option. You passed.", .proud),
+        ("Kind to future you.", "Later-you would have paid for that scroll.", .proud),
+        ("Ahh, quieter.", "One less stream of noise in your head.", .happy),
         ("Nailed it.", "You saw the pull and didn’t follow it.", .cheer),
-        ("Momentum.", "Ride it straight back into what you were doing.", .cheer),
+        ("Momentum.", "Ride it into whatever comes next.", .cheer),
         ("Good instincts.", "Trust them next time too.", .happy),
         ("That’s growth.", "The habit asked. You said no.", .proud),
         ("Look at that.", "The urge came and went, and you’re still here.", .happy),
         ("The feed will be fine.", "So will you.", .happy),
-        ("Right on.", "Go do the thing you opened your laptop for.", .cheer),
-        ("Your time, kept.", "Scrolled time never comes back. This did.", .happy),
+        ("Right on.", "The next few minutes are yours to choose.", .cheer),
+        ("Your time, kept.", "Scrolled time doesn’t come back. This stays yours.", .happy),
         ("Steady.", "Breathe, close, carry on.", .happy),
         ("You’re building something.", "Each close is a brick in a better habit.", .proud),
         ("Back to you.", "The rest of your day just got a little clearer.", .happy),
@@ -209,8 +218,8 @@ enum PauseCopy {
     static let turnedBackAgain: [Reward] = [
         ("That one was harder.", "You turned back anyway. That’s how habits change.", .proud),
         ("Tempted again. Still no.", "That’s real resilience.", .proud),
-        ("Came back, still said no.", "The hardest kind of yes to yourself.", .proud),
-        ("Persistent pull, persistent you.", "The habit keeps asking. You keep answering.", .proud),
+        ("Came back, still said no.", "That’s the hard one, and you did it.", .proud),
+        ("Same pull, same answer.", "The habit keeps asking. You keep saying no.", .proud),
         ("That one mattered most.", "Turning back when it’s hard is what rewires things.", .proud),
         ("Not easy. Done anyway.", "That’s the whole story of change.", .proud),
         ("Stubborn pull. Stubborner you.", "Love to see it.", .cheer),
@@ -228,23 +237,23 @@ enum PauseCopy {
         ("Steady under pressure.", "The pull was loud. You were steadier.", .proud),
         ("That’s the real work.", "Not avoiding the pull. Turning back from it.", .proud),
         ("One more turn back.", "On an hour like this, that’s a big deal.", .proud),
-        ("Patience wins.", "Every no makes the next pull a little quieter.", .proud),
+        ("Patience wins.", "Every no is practice, and this was a good one.", .proud),
         ("Holding steady.", "This is what changing a habit feels like.", .proud),
-        ("You chose again.", "That’s exactly how it gets easier.", .proud),
+        ("You chose again.", "That’s exactly how habits change.", .proud),
     ]
 
     /// After closing having picked "I need it": they had a reason ready and let it go.
     static let changedMind: [Reward] = [
         ("Changed your mind.", "That’s allowed, and it was the better call.", .proud),
         ("Didn’t need it after all.", "Good to notice before the minutes started.", .happy),
-        ("Wrote it out, let it go.", "Sometimes saying why is enough.", .happy),
+        ("Thought better of it.", "Being asked why was enough to settle it.", .happy),
         ("Not this time.", "If it really matters, it’ll still be there later.", .happy),
         ("Good call.", "The reason didn’t hold up, and you noticed.", .proud),
         ("Later is fine.", "It can wait until the block is off.", .happy),
         ("Honest with yourself.", "That’s harder than it sounds.", .proud),
         ("Saved for later.", "Make a note and come back when you’re free.", .happy),
-        ("Second thoughts, good ones.", "Writing it down showed you the answer.", .happy),
-        ("You chose focus.", "Even with a reason ready, you let it go.", .proud),
+        ("Second thoughts, good ones.", "A second look showed you the answer.", .happy),
+        ("You let it go.", "Even with a reason ready, it could wait.", .proud),
     ]
 
     /// Moving on during the heads-up, before any pause. They may have closed the tab or
@@ -254,12 +263,12 @@ enum PauseCopy {
         ("All you.", "I only had to mention it.", .proud),
         ("That was quick.", "You moved on before the pause even came.", .cheer),
         ("Your call, and a good one.", "The heads-up was enough.", .happy),
-        ("Back before it started.", "The feed didn’t even get going.", .happy),
+        ("Gone in seconds.", "You were out before the feed got going.", .happy),
         ("Self-made save.", "Nobody stopped you. You stopped.", .proud),
         ("Just a nudge needed.", "That’s exactly how it should feel.", .happy),
         ("No pause needed.", "You handled it before I had to.", .cheer),
         ("That’s the one.", "Turning back on your own is the whole point.", .proud),
-        ("Smooth.", "A glance, a turn, back to it.", .happy),
+        ("Smooth.", "A glance, a turn, and gone.", .happy),
         ("Heard and handled.", "One heads-up, and you were gone.", .cheer),
         ("That’s how it’s done.", "Notice, turn away, carry on.", .cheer),
         ("Look at you go.", "You didn’t need the pause at all.", .cheer),
@@ -268,85 +277,87 @@ enum PauseCopy {
         ("Perfect timing.", "Early is the easiest moment to walk away.", .happy),
     ]
 
-    /// After the pause, for the feeling they named: something that meets it better than
-    /// the feed would have.
+    /// After the pause, for the answer they picked: a line about that reason and something
+    /// that serves it better than the feed would have. Every line has to make sense right
+    /// after that answer and nothing else: no rest advice after "Seeing what’s new", no
+    /// talk of a hard task after "Killing time".
     static let turnedBackBecause: [UrgeReason: [Reward]] = [
-        .bored: [
-            ("Boredom isn’t an emergency.", "Let it be. Good ideas often show up right after.", .happy),
-            ("Go find something real.", "A stretch, a walk, a window. Anything but the feed.", .cheer),
-            ("Bored is a signal.", "Your brain wants something new. Give it something real.", .happy),
-            ("Let your mind wander.", "Not into a feed. Into a window, a walk, a thought.", .happy),
-            ("Get up and move.", "Boredom fades fastest when your body moves.", .cheer),
-            ("Find a small spark.", "A song, a stretch, a glass of water. Anything real.", .happy),
-            ("The feed would’ve made it worse.", "Scrolling turns boredom into restlessness.", .happy),
-            ("Bored and brave.", "Sitting with boredom is a quiet superpower.", .proud),
-            ("Make it interesting.", "What could you do in the next five minutes?", .happy),
-            ("Two minutes, offline.", "Step away and see what comes to mind.", .happy),
-            ("Nice save.", "Boredom passes. A feed only keeps it going.", .cheer),
-            ("Let it be boring.", "Your best thinking often starts right here.", .happy),
+        .habit: [
+            ("Nice catch.", "Your fingers went there. You chose to come back.", .happy),
+            ("Autopilot, off.", "Back to what you meant to be doing.", .cheer),
+            ("Habit, named.", "Once you can name it, you can catch it sooner.", .proud),
+            ("Back where you were.", "What were you doing a moment ago? Pick it back up.", .happy),
+            ("Muscle memory, overruled.", "You decided this one, not your fingers.", .cheer),
+            ("Not this time, reflex.", "The click was automatic. Closing it wasn’t.", .cheer),
+            ("You noticed.", "Most reaches go by unnoticed. This one didn’t.", .happy),
+            ("Habit caught.", "Seeing it happen is how a habit starts to loosen.", .proud),
+            ("A new groove, started.", "Each close is a vote for a different default.", .proud),
+            ("Awake at the wheel.", "That’s what switching off autopilot looks like.", .proud),
+            ("Good catch.", "Reflexes are fast. You caught this one anyway.", .cheer),
+            ("Now you know the feeling.", "Next time your fingers wander, you’ll spot it sooner.", .happy),
         ],
-        .tired: [
-            ("Rest for real.", "Eyes closed, shoulders down. The feed was never going to do that.", .happy),
-            ("Good call.", "Close your eyes for a minute. You’ve earned it.", .happy),
-            ("Tired is a signal.", "Not a failure. Give your brain some quiet.", .happy),
-            ("Real rest, coming up.", "Water, a window, a few slow breaths.", .happy),
-            ("Recharge properly.", "Scrolling drains. Stillness refills.", .happy),
-            ("Be gentle with yourself.", "Two quiet minutes beat an hour of scrolling.", .happy),
+        .checking: [
+            ("New can wait.", "Whatever’s in there will still be new later.", .happy),
+            ("Later, all at once.", "One proper check beats a dozen quick looks.", .happy),
+            ("The likes will wait.", "So will the replies. They always do.", .happy),
+            ("Quick look, skipped.", "Quick looks rarely stay quick. You know that one.", .happy),
+            ("Nothing’s on fire.", "If something were, someone would call.", .happy),
+            ("Refresh, resisted.", "The feed refreshes forever. You don’t have to.", .proud),
+            ("You’re not missing out.", "You’re missing a scroll. That’s different.", .cheer),
+            ("Curiosity, parked.", "Jot down what you wanted to check, and look later.", .happy),
+            ("The news will keep.", "Catch up on it later, all in one go.", .happy),
+            ("Strong choice.", "The itch for something new is what feeds are built on.", .proud),
+            ("Checked in with yourself.", "That beats checking the feed.", .happy),
+            ("Pick a time to look.", "Then you can check properly, without the pull.", .cheer),
+        ],
+        .waiting: [
+            ("Good use of a wait.", "Stretch, sip some water, let your eyes rest.", .happy),
+            ("Let it finish.", "Not every gap needs filling.", .happy),
+            ("Waiting, done well.", "You’ll be right there when it’s done.", .cheer),
+            ("Short wait, kept short.", "A feed would have outlasted it by a mile.", .happy),
+            ("Stay close to it.", "When it’s done, you’ll be ready, not three reels deep.", .cheer),
+            ("Stand up for a minute.", "Roll your shoulders while you wait.", .happy),
+            ("Plan the next step.", "Use the wait to decide what comes after it.", .happy),
+            ("A quiet gap, kept quiet.", "Your mind does useful work when it idles.", .proud),
+            ("Patience, in practice.", "Whatever you’re waiting on can finish without you.", .proud),
+            ("No feed needed.", "Watch it finish, or look out a window.", .happy),
+            ("Ready when it is.", "No catching up to do when it finishes.", .cheer),
+            ("Time, not killed.", "Spare minutes are fine left empty.", .happy),
+        ],
+        .rest: [
+            ("Off you go.", "Stand up, stretch, give your eyes something far away.", .happy),
+            ("Rest, not more input.", "A feed is more to take in. A window isn’t.", .happy),
+            ("Good call.", "Water, a stretch, a minute away from any screen.", .happy),
+            ("You earned a real break.", "Spend it somewhere that gives something back.", .proud),
             ("Step away for a bit.", "A short walk does more than any feed.", .happy),
-            ("Breathe out.", "Let your eyes rest on something far away.", .happy),
-            ("Drink some water.", "Tired brains are often thirsty brains.", .happy),
-            ("Smart move.", "A tired brain needs quiet, not more input.", .proud),
-            ("Stretch it out.", "Stand up, reach up, roll your shoulders.", .happy),
+            ("Look up and out.", "Your eyes have been up close for a while.", .happy),
+            ("Refill, don’t scroll.", "A glass of water, then see how you feel.", .happy),
+            ("Proper break, coming up.", "Away from the desk is the best kind.", .cheer),
+            ("Breaks are allowed.", "A feed only makes them longer and leaves you tired.", .happy),
             ("Rest well.", "Come back when you’re ready. It’ll all still be there.", .happy),
+            ("Stretch it out.", "Stand up, reach up, roll your shoulders.", .happy),
+            ("Smart move.", "A break works best with less coming in.", .proud),
         ],
-        .stuck: [
-            ("Now make it smaller.", "One tiny step. That’s all the next two minutes need.", .happy),
-            ("Stuck means you’re close.", "It’s the hard part, and that’s where the good work is.", .proud),
+        .avoiding: [
+            ("Smallest step first.", "One tiny step. That’s all the next two minutes need.", .happy),
             ("Just the next step.", "Not the whole thing. One sentence, one line, one move.", .happy),
             ("Shrink it down.", "What’s a version you could do badly in two minutes?", .happy),
             ("Good call.", "Avoiding it feels better for a minute and worse for an hour.", .happy),
-            ("Write one line.", "Put the next step into a single sentence.", .happy),
-            ("That’s brave.", "Facing the hard part is the whole job.", .proud),
-            ("Talk it through.", "Explain the problem out loud, even to no one.", .happy),
+            ("That’s brave.", "Facing the thing you were avoiding is the hard part.", .proud),
             ("Start ugly.", "A rough first try beats a perfect plan.", .happy),
             ("Back at it, smaller.", "Pick the easiest piece and start there.", .cheer),
             ("The wall has a door.", "Find the smallest thing you can do right now.", .happy),
+            ("Dull bits end too.", "Do the dullest part first. The rest is downhill.", .happy),
+            ("Stuck is normal.", "Write down what’s unclear. That’s often the real next step.", .happy),
             ("Hard part, still here.", "And so are you. One piece at a time.", .proud),
-        ],
-        .anxious: [
-            ("That took strength.", "Write it down. It gets lighter out of your head.", .proud),
-            ("Breathe it out.", "The feed would only have added more noise.", .happy),
-            ("You’re okay.", "Name what’s worrying you. Named things are smaller.", .happy),
-            ("One thing at a time.", "You don’t have to solve it all right now.", .happy),
-            ("Feet on the floor.", "Notice five things you can see. You’re here, and okay.", .happy),
-            ("Gentle with yourself.", "An anxious mind needs calm, not more input.", .happy),
-            ("Good choice.", "Scrolling numbs it for a minute, then brings it back louder.", .happy),
-            ("Slow breath out.", "A long exhale tells your body it’s safe.", .happy),
-            ("Put it on paper.", "Your mind doesn’t have to hold everything at once.", .happy),
-            ("What’s in your control?", "Pick one small thing and do just that.", .happy),
-            ("That was kind to yourself.", "Kindness is the right answer to worry.", .proud),
-            ("A little lighter.", "One less thing feeding the worry.", .happy),
-        ],
-        .lonely: [
-            ("Reach someone real.", "One message to someone you like beats any feed.", .happy),
-            ("Say hi to someone.", "Pick one person. Send a short hello. That’s it.", .cheer),
-            ("They’d love to hear from you.", "Really. People rarely mind a hello.", .happy),
-            ("Real people, real warmth.", "A feed shows you people. A message reaches them.", .happy),
-            ("Call someone.", "Two minutes of a real voice beat an hour of scrolling.", .happy),
-            ("You’re not the only one.", "Lots of people feel this. Reach out to one of them.", .happy),
-            ("Good call.", "The feed would have hidden the loneliness, not eased it.", .happy),
-            ("Send that message.", "The one you’ve been meaning to send.", .cheer),
-            ("Say it first.", "Someone would be glad to hear from you today.", .happy),
-            ("Make someone’s day.", "A short message can do it, both ways.", .happy),
-            ("Step outside.", "Even a short walk among people helps.", .happy),
-            ("That was brave.", "Saying you feel alone is the first step out of it.", .proud),
+            ("Talk it through.", "Explain the problem out loud, even to no one.", .happy),
         ],
     ]
 
     /// The line for turning back at the pause.
     /// - Having picked "I need it": the changed-mind set.
     /// - A repeat reach within the hour: the harder set, whatever they named.
-    /// - Otherwise half the time a line for the feeling they named, half a general one, so
+    /// - Otherwise half the time a line for the answer they picked, half a general one, so
     ///   both sets get seen.
     @MainActor
     static func reward(for reason: UrgeReason?, visit: Int) -> Reward {

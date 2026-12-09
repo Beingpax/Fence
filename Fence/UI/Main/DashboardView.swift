@@ -4,11 +4,11 @@ import SwiftUI
 /// The dashboard is your day, as tiles over a timeline.
 ///
 /// At the top, a few tiles answer the questions people open it with: what's guarding me
-/// right now and until when (the coral "now" tile), hello and a new block (the greeting
+/// right now and until when (the accent "now" tile), hello and a new block (the greeting
 /// tile, with the mascot), how many pulls today, and what starts next. Below, every block
-/// is a lane across the day: solid coral while it's on, faded once done, outlined when it
+/// is a lane across the day: solid accent while it's on, faded once done, outlined when it
 /// comes later, dashed while switched off. Today's pulls are dots in a lane of their own,
-/// and a coral line marks now.
+/// and a accent line marks now.
 ///
 /// Chosen on 26 Nov 2026 from `Studies/dashboard-ideas.html` (the "Timeline" idea with the
 /// Bento tiles). Replaced the ribbon with the mascot walking along it, which the user found
@@ -30,8 +30,11 @@ struct DashboardView: View {
 
     /// Below this the top tiles stack in one column.
     private static let sideBySide: CGFloat = 700
-    /// The page grows with the window up to this, then stays centred.
-    private static let maxPageWidth: CGFloat = 1180
+    /// The page grows with the window up to this, then stays centred (VoiceInk's column).
+    private static let maxPageWidth: CGFloat = PageLayout.width
+    /// Between tiles, and between the tiles and the timeline (VoiceInk's dashboard spacing).
+    private static let gap: CGFloat = 18
+    private static let sectionGap: CGFloat = PageLayout.sectionSpacing
     /// Side by side, the top tiles have one fixed height (26 Nov 2026, the user's call:
     /// width follows the window, height doesn't). Several blocks on need a little more.
     private static let tileHeight: CGFloat = 300
@@ -42,7 +45,7 @@ struct DashboardView: View {
         TimelineView(.everyMinute) { timeline in
             let now = timeline.date
             ScrollView {
-                VStack(alignment: .leading, spacing: PlayRhythm.section) {
+                VStack(alignment: .leading, spacing: Self.sectionGap) {
                     if needsAttention { permissions }
                     tiles(now: now)
                     DayTimeline(
@@ -55,8 +58,8 @@ struct DashboardView: View {
                 // Measure the width we're given, never the width the contents ask for.
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                .padding(.horizontal, PlayRhythm.page)
-                .padding(.top, 22)
+                .padding(.horizontal, PageLayout.inset)
+                .padding(.top, 28)
                 .padding(.bottom, 32)
                 .frame(maxWidth: Self.maxPageWidth, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .top)
@@ -101,11 +104,11 @@ struct DashboardView: View {
 
         if width >= Self.sideBySide {
             let height = guards.count > 1 ? Self.tileHeightSeveral : Self.tileHeight
-            let column = (width - PlayRhythm.section) / 2
-            HStack(alignment: .top, spacing: PlayRhythm.section) {
-                VStack(spacing: PlayRhythm.section) {
+            let column = (width - Self.gap) / 2
+            HStack(alignment: .top, spacing: Self.gap) {
+                VStack(spacing: Self.gap) {
                     greeting(now: now)
-                    HStack(spacing: PlayRhythm.section) {
+                    HStack(spacing: Self.gap) {
                         PullsTile(now: now, pulls: pullsToday, open: openJournal)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         NextTile(next: next)
@@ -125,10 +128,10 @@ struct DashboardView: View {
             }
             .frame(height: height)
         } else {
-            VStack(spacing: PlayRhythm.section) {
+            VStack(spacing: Self.gap) {
                 greeting(now: now)
                 NowTile(now: now, guards: guards, next: next, hasBlocks: !model.store.blocks.isEmpty, clockSize: 60)
-                HStack(spacing: PlayRhythm.section) {
+                HStack(spacing: Self.gap) {
                     PullsTile(now: now, pulls: pullsToday, open: openJournal)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     NextTile(next: next)
@@ -154,10 +157,10 @@ struct DashboardView: View {
                     Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
                         .font(PlayType.rounded(11, .bold))
                         .tracking(0.9)
-                        .foregroundStyle(Paper.coralText)
+                        .foregroundStyle(Palette.accentText)
                     Text(greetingLine(now: now))
                         .font(PlayType.rounded(26, .bold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .accessibilityAddTraits(.isHeader)
@@ -419,7 +422,7 @@ enum DayPlan {
 
 // MARK: - The "now" tile
 
-/// What's guarding you right now. Coral while anything is on, calm white when nothing is.
+/// What's guarding you right now. Accent while anything is on, calm white when nothing is.
 private struct NowTile: View {
     let now: Date
     let guards: [DayPlan.Guard]
@@ -432,7 +435,7 @@ private struct NowTile: View {
     private static let listed = 3
 
     private var isOn: Bool { !guards.isEmpty }
-    private var ink: Color { isOn ? Paper.onCoralSolid : Paper.ink }
+    private var ink: Color { isOn ? Palette.onAccentSolid : Palette.ink }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -440,7 +443,7 @@ private struct NowTile: View {
             Text("RIGHT NOW")
                 .font(PlayType.rounded(11, .bold))
                 .tracking(0.9)
-                .foregroundStyle(isOn ? AnyShapeStyle(Paper.onCoralSolid.opacity(0.85)) : AnyShapeStyle(Paper.coralText))
+                .foregroundStyle(isOn ? AnyShapeStyle(Palette.onAccentSolid.opacity(0.85)) : AnyShapeStyle(Palette.accentText))
 
             ClockText(now: now, size: clockSize)
                 .foregroundStyle(ink)
@@ -460,21 +463,21 @@ private struct NowTile: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
             if isOn {
-                shape.fill(Paper.coralSolid)
+                shape.fill(Palette.accentSolid)
                     .overlay(alignment: .topTrailing) { rings }
                     .clipShape(shape)
-                    .shadow(color: Paper.coralSolid.opacity(0.28), radius: 14, y: 8)
+                    .shadow(color: Palette.accentSolid.opacity(0.28), radius: 14, y: 8)
             }
         }
         .modifier(CalmCard(isCalm: !isOn))
         .accessibilityElement(children: .combine)
     }
 
-    /// Two faint rings in the corner, so the coral isn't a flat slab.
+    /// Two faint rings in the corner, so the accent isn't a flat slab.
     private var rings: some View {
         ZStack {
-            Circle().strokeBorder(Paper.onCoralSolid.opacity(0.16), lineWidth: 2)
-            Circle().strokeBorder(Paper.onCoralSolid.opacity(0.10), lineWidth: 2).padding(36)
+            Circle().strokeBorder(Palette.onAccentSolid.opacity(0.16), lineWidth: 2)
+            Circle().strokeBorder(Palette.onAccentSolid.opacity(0.10), lineWidth: 2).padding(36)
         }
         .frame(width: 260, height: 260)
         .offset(x: 80, y: -80)
@@ -497,7 +500,7 @@ private struct NowTile: View {
                 }
             }
             if let progress = item.progress, let since = item.since, let remaining = item.remaining {
-                ProgressBar(fraction: progress, height: 10, color: Paper.onCoralSolid)
+                ProgressBar(fraction: progress, height: 10, color: Palette.onAccentSolid)
                     .padding(.top, 12)
                     .padding(.bottom, 8)
                 HStack {
@@ -520,7 +523,7 @@ private struct NowTile: View {
                     .padding(.top, 6)
             }
         }
-        .foregroundStyle(Paper.onCoralSolid)
+        .foregroundStyle(Palette.onAccentSolid)
     }
 
     // MARK: Several on
@@ -542,7 +545,7 @@ private struct NowTile: View {
                     .opacity(0.8)
             }
         }
-        .foregroundStyle(Paper.onCoralSolid)
+        .foregroundStyle(Palette.onAccentSolid)
     }
 
     // MARK: Nothing on
@@ -551,7 +554,7 @@ private struct NowTile: View {
         VStack(alignment: .leading, spacing: 5) {
             Text("All quiet")
                 .font(PlayType.rounded(20, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
             Text(quietLine)
                 .font(PlayType.rounded(13))
                 .foregroundStyle(.secondary)
@@ -588,9 +591,9 @@ private struct GuardRow: View {
         HStack(spacing: 10) {
             Image(systemName: item.block.symbol)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Paper.coralSolid)
+                .foregroundStyle(Palette.accentSolid)
                 .frame(width: 26, height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Paper.onCoralSolid))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.onAccentSolid))
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
                     Text(item.block.name)
@@ -610,7 +613,7 @@ private struct GuardRow: View {
                         .fixedSize()
                 }
                 if let progress = item.progress {
-                    ProgressBar(fraction: progress, height: 5, color: Paper.onCoralSolid)
+                    ProgressBar(fraction: progress, height: 5, color: Palette.onAccentSolid)
                 }
             }
         }
@@ -709,7 +712,7 @@ private struct PullsTile: View {
                 Text("\(pulls.count)")
                     .font(PlayType.rounded(40, .heavy))
                     .monospacedDigit()
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .padding(.top, 6)
                 Text(lastLine)
                     .font(PlayType.rounded(12, .semibold))
@@ -756,7 +759,7 @@ private struct PullStrip: View {
                 }
                 let x = size.width * DayPlan.minutes(of: now) / DayPlan.dayMinutes
                 let line = Path(roundedRect: CGRect(x: x - 1, y: 0, width: 2, height: size.height), cornerRadius: 1)
-                context.fill(line, with: .color(Paper.ink))
+                context.fill(line, with: .color(Palette.ink))
             }
             .frame(height: 16)
             HStack {
@@ -790,13 +793,13 @@ private struct NextTile: View {
                 if let next {
                     Image(systemName: next.block.symbol)
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(Paper.coralSolid)
+                        .foregroundStyle(Palette.accentSolid)
                 }
             }
             if let next {
                 Text(next.time)
                     .font(PlayType.rounded(30, .heavy))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .padding(.top, 10)
@@ -807,7 +810,7 @@ private struct NextTile: View {
             } else {
                 Text("Nothing else today")
                     .font(PlayType.rounded(17, .bold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
                 Text("No more blocks start today.")
@@ -824,7 +827,7 @@ private struct NextTile: View {
     }
 }
 
-/// The coral small caps at the top of a tile.
+/// The accent small caps at the top of a tile.
 private struct TileLabel: View {
     let text: String
 
@@ -832,7 +835,7 @@ private struct TileLabel: View {
         Text(text.uppercased())
             .font(PlayType.rounded(11, .bold))
             .tracking(0.9)
-            .foregroundStyle(Paper.coralText)
+            .foregroundStyle(Palette.accentText)
     }
 }
 
@@ -959,7 +962,7 @@ private struct DayTimeline: View {
     /// Through every lane, from the time pill on the axis.
     private var nowLine: some View {
         Capsule()
-            .fill(Paper.coralSolid)
+            .fill(Palette.accentSolid)
             .frame(width: 2)
             .frame(maxHeight: .infinity)
             .padding(.top, -8)
@@ -1001,10 +1004,10 @@ private struct DayTimeline: View {
             }
             Text(now.formatted(date: .omitted, time: .shortened))
                 .font(PlayType.rounded(10.5, .bold))
-                .foregroundStyle(Paper.onCoralSolid)
+                .foregroundStyle(Palette.onAccentSolid)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(Capsule(style: .continuous).fill(Paper.coralSolid))
+                .background(Capsule(style: .continuous).fill(Palette.accentSolid))
                 .fixedSize()
                 .frame(width: 90)
                 .offset(x: trackWidth * nowFraction - 45)
@@ -1017,7 +1020,7 @@ private struct DayTimeline: View {
 
     private var empty: some View {
         VStack(spacing: PlayRhythm.inner) {
-            Text("Blocks appear here as lanes across your day, coral wherever they guard you.")
+            Text("Blocks appear here as lanes across your day, blue wherever they guard you.")
                 .font(PlayType.rounded(13))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -1072,16 +1075,16 @@ private struct DayLane: View {
         HStack(spacing: 10) {
             Image(systemName: block.symbol)
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(isActive ? Paper.onCoralSolid : Paper.ink.opacity(0.75))
+                .foregroundStyle(isActive ? Palette.onAccentSolid : Palette.ink.opacity(0.75))
                 .frame(width: 30, height: 30)
                 .background {
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(isActive ? Paper.coralSolid : Paper.tile)
+                        .fill(isActive ? Palette.accentSolid : Palette.tile)
                 }
             VStack(alignment: .leading, spacing: 1) {
                 Text(block.name)
                     .font(PlayType.rounded(13.5, .semibold))
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                 Text(status)
                     .font(PlayType.rounded(11, showsLock || isActive ? .semibold : .regular))
@@ -1105,8 +1108,8 @@ private struct DayLane: View {
     }
 
     private var statusStyle: AnyShapeStyle {
-        if showsLock { return AnyShapeStyle(Paper.coralText) }
-        if isActive { return AnyShapeStyle(Paper.mint) }
+        if showsLock { return AnyShapeStyle(Palette.accentText) }
+        if isActive { return AnyShapeStyle(Palette.positive) }
         return AnyShapeStyle(.secondary)
     }
 
@@ -1117,7 +1120,7 @@ private struct DayLane: View {
         // The rail every lane runs along, so empty hours still read as time. The bars ride
         // in an overlay so they can never push the lane wider than the card.
         return RoundedRectangle(cornerRadius: 11, style: .continuous)
-            .fill(Paper.tile.opacity(0.7))
+            .fill(Palette.tile.opacity(0.7))
             .overlay(alignment: .leading) {
                 ZStack(alignment: .leading) {
                     ForEach(spans, id: \.self) { span in
@@ -1205,13 +1208,13 @@ private struct PullLane: View {
             HStack(spacing: 10) {
                 Image(systemName: "wind")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Paper.ink.opacity(0.75))
+                    .foregroundStyle(Palette.ink.opacity(0.75))
                     .frame(width: 30, height: 30)
-                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Paper.tile))
+                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Palette.tile))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Pulls")
                         .font(PlayType.rounded(13.5, .semibold))
-                        .foregroundStyle(Paper.ink)
+                        .foregroundStyle(Palette.ink)
                     Text(pulls.isEmpty ? "None today" : "\(pulls.count) today")
                         .font(PlayType.rounded(11))
                         .foregroundStyle(.secondary)
@@ -1228,7 +1231,7 @@ private struct PullLane: View {
                         .fill(PullHeat.fill(count: count, peak: peak))
                         .overlay {
                             if shown == hour {
-                                shape.strokeBorder(Paper.ink.opacity(0.7), lineWidth: 1.5)
+                                shape.strokeBorder(Palette.ink.opacity(0.7), lineWidth: 1.5)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1268,14 +1271,14 @@ private struct PullHourCard: View {
                 .foregroundStyle(.secondary)
             Text(count == 0 ? "No pulls" : count == 1 ? "1 pull" : "\(count) pulls")
                 .font(PlayType.rounded(13.5, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
         }
         .lineLimit(1)
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Paper.card))
-        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Paper.hairline, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Palette.card))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
         .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
     }
 
@@ -1303,11 +1306,11 @@ private enum PullHeat {
 
     static func fill(count: Int, peak: Int) -> Color {
         switch level(count: count, peak: peak) {
-        case 0: Paper.ink.opacity(0.06)
-        case 1: Paper.coralSolid.opacity(0.25)
-        case 2: Paper.coralSolid.opacity(0.5)
-        case 3: Paper.coralSolid.opacity(0.75)
-        default: Paper.coralSolid
+        case 0: Palette.ink.opacity(0.06)
+        case 1: Palette.accentSolid.opacity(0.25)
+        case 2: Palette.accentSolid.opacity(0.5)
+        case 3: Palette.accentSolid.opacity(0.75)
+        default: Palette.accentSolid
         }
     }
 }
@@ -1327,16 +1330,16 @@ private struct LaneBar: View {
         ZStack(alignment: .leading) {
             switch style {
             case .on:
-                shape.fill(Paper.coralSolid)
-                    .shadow(color: Paper.coralSolid.opacity(0.35), radius: 5, y: 2)
+                shape.fill(Palette.accentSolid)
+                    .shadow(color: Palette.accentSolid.opacity(0.35), radius: 5, y: 2)
             case .later:
-                shape.fill(Paper.coralSolid.opacity(0.08))
-                shape.strokeBorder(Paper.coralSolid, lineWidth: 1.5)
+                shape.fill(Palette.accentSolid.opacity(0.08))
+                shape.strokeBorder(Palette.accentSolid, lineWidth: 1.5)
             case .done:
-                // Behind you, so quiet and neutral: no coral at all.
-                shape.fill(Paper.ink.opacity(0.13))
+                // Behind you, so quiet and neutral: no accent at all.
+                shape.fill(Palette.ink.opacity(0.13))
             case .off:
-                shape.strokeBorder(Paper.ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.3, dash: [4, 3]))
+                shape.strokeBorder(Palette.ink.opacity(0.28), style: StrokeStyle(lineWidth: 1.3, dash: [4, 3]))
             }
             if let label {
                 Text(label)
@@ -1350,9 +1353,9 @@ private struct LaneBar: View {
 
     private var labelStyle: AnyShapeStyle {
         switch style {
-        case .on: AnyShapeStyle(Paper.onCoralSolid)
-        case .later: AnyShapeStyle(Paper.coralText)
-        case .done: AnyShapeStyle(Paper.ink.opacity(0.55))
+        case .on: AnyShapeStyle(Palette.onAccentSolid)
+        case .later: AnyShapeStyle(Palette.accentText)
+        case .done: AnyShapeStyle(Palette.ink.opacity(0.55))
         case .off: AnyShapeStyle(.secondary)
         }
     }
@@ -1368,14 +1371,14 @@ private struct SplitBar: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         ZStack(alignment: .leading) {
-            shape.fill(Paper.ink.opacity(0.13))
+            shape.fill(Palette.ink.opacity(0.13))
             Rectangle()
-                .fill(ahead == .on ? Paper.coralSolid : Paper.coralSolid.opacity(0.08))
+                .fill(ahead == .on ? Palette.accentSolid : Palette.accentSolid.opacity(0.08))
                 .padding(.leading, doneWidth)
             if let label {
                 Text(label)
                     .font(PlayType.rounded(11, .bold))
-                    .foregroundStyle(ahead == .on ? AnyShapeStyle(Paper.onCoralSolid) : AnyShapeStyle(Paper.coralText))
+                    .foregroundStyle(ahead == .on ? AnyShapeStyle(Palette.onAccentSolid) : AnyShapeStyle(Palette.accentText))
                     .lineLimit(1)
                     .padding(.leading, doneWidth + 10)
                     .padding(.trailing, 10)
@@ -1384,10 +1387,10 @@ private struct SplitBar: View {
         .clipShape(shape)
         .overlay {
             if ahead == .later {
-                shape.strokeBorder(Paper.coralSolid, lineWidth: 1.5)
+                shape.strokeBorder(Palette.accentSolid, lineWidth: 1.5)
             }
         }
-        .shadow(color: ahead == .on ? Paper.coralSolid.opacity(0.3) : .clear, radius: 5, y: 2)
+        .shadow(color: ahead == .on ? Palette.accentSolid.opacity(0.3) : .clear, radius: 5, y: 2)
     }
 }
 
@@ -1415,15 +1418,15 @@ struct FactPill: View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(Paper.coralText)
+                .foregroundStyle(Palette.accentText)
             Text(text)
                 .font(PlayType.rounded(12, .semibold))
-                .foregroundStyle(Paper.ink.opacity(0.8))
+                .foregroundStyle(Palette.ink.opacity(0.8))
                 .lineLimit(1)
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 7)
-        .background(Capsule(style: .continuous).fill(Paper.card))
-        .overlay(Capsule(style: .continuous).strokeBorder(Paper.hairline, lineWidth: 1))
+        .background(Capsule(style: .continuous).fill(Palette.card))
+        .overlay(Capsule(style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
     }
 }

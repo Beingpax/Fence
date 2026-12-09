@@ -20,11 +20,13 @@ import SwiftUI
 /// 4. **Words arrive, they don't switch on.** Each line fades in at its own pace
 ///    (`revealOnAppear`). Text that changes in place (`SwapText`) fully leaves
 ///    before the next line arrives, never overlapping.
-/// 5. **Friction on the way in, none on the way back.** Close isn't offered during the
-///    breath or the question. Picking a feeling offers Close at once, with an optional
-///    field for what, why or how (`UrgeReason.prompt`); Return closes. Only "I need it"
-///    asks for words (`UrgeReason.minimumWords`, 20) before its access buttons unlock.
-///    Everything goes to `ReachJournal`, with the words whenever there are some.
+/// 5. **Friction on the way in, none on the way back** (27 Nov 2026, the user's call).
+///    Close isn't offered during the breath or the question. Picking an answer opens its
+///    screen with Close already there: for a feeling, one line on what would help more and
+///    nothing to write; the screen stays until Close is pressed, so closing is the person's
+///    own final say. Only "I need it" has a field, needing 20 words
+///    (`UrgeReason.minimumWords`) before access; Close is free there too. The feeling, and
+///    the words for "I need it", go to `ReachJournal`.
 struct PauseView: View {
     let request: PauseRequest
     let wallpaper: PauseWallpaper
@@ -44,8 +46,10 @@ struct PauseView: View {
     /// The fraction remaining in the current wait.
     @State private var drain: Double = 1
     @State private var hovered: UrgeReason?
-    /// What they write once a feeling is picked. For "I need it", it's what the access is for.
+    /// What they write after "I need it": what the access is for.
     @State private var note = ""
+    /// Set the moment Close is pressed, so a double click can't send it twice.
+    @State private var answered = false
     @State private var appeared = false
     @State private var questionShown = false
     @FocusState private var noteFocused: Bool
@@ -250,12 +254,12 @@ struct PauseView: View {
 
     private var question: some View {
         VStack(spacing: Theme.Space.wide) {
-            // The question has to be answerable by the chips under it. They name a state
-            // ("I'm bored", "This is hard"), not a reward, so asking what the feed was
-            // going to give you left the answers reading like non-sequiturs. This asks
-            // what's behind the reach, and keeps the pull as the subject rather than the
-            // person: no shame in it.
-            Text("What’s pulling you here?")
+            // The question has to be answerable by the chips under it. They're what people
+            // say about a reach ("Just habit", "Killing time"), so the question asks
+            // what brought them, the way a friend would. "What were you hoping it would give
+            // you?" and then "What's pulling you here?" both left answers like "Killing
+            // time" reading as non-sequiturs.
+            Text("What brought you here?")
                 .font(.system(size: 26, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
@@ -285,10 +289,11 @@ struct PauseView: View {
         hovered?.feeling ?? ""
     }
 
+    /// Any answer opens its screen, with Close ready. Closing stays the person's own click.
     private func feelingChip(_ reason: UrgeReason, index: Int) -> some View {
         Button {
-            note = ""
             hovered = nil
+            note = ""
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.86)) {
                 phase = .answering(reason)
             }
@@ -313,27 +318,28 @@ struct PauseView: View {
 
     // MARK: 3. The answer
 
+    /// What would serve that reason better than the feed. Nothing here asks for typing: the
+    /// suggestions are for after the tab is closed.
     private func suggestion(for reason: UrgeReason) -> (title: String, body: String) {
-        // Shown above the writing box, so they lead into it: name it here, act on it after.
         switch reason {
-        case .bored:
-            ("Boredom is allowed.",
-             "Say what made it dull, then go find something real to do.")
-        case .tired:
-            ("You need rest, not more input.",
-             "Name what wore you out. Then close your eyes for a minute.")
-        case .stuck:
+        case .habit:
+            ("That was the habit, not you.",
+             "Your fingers knew the way before you’d decided anything. Close it and pick up where you were a moment ago.")
+        case .checking:
+            ("It’ll keep.",
+             "Anything that matters will still be there later. Pick a time to check, and look at it all then.")
+        case .waiting:
+            ("The wait is shorter than the feed.",
+             "Whatever you’re waiting on will finish long before a feed lets you go. Stretch, get some water, or plan the next step.")
+        case .rest:
+            ("Then make it a real one.",
+             "A feed isn’t rest, it’s more to take in. Stand up, look out a window or get some water, then come back.")
+        case .avoiding:
             ("Make it smaller.",
-             "Hard work feels like a wall. The way through is the smallest next step.")
-        case .anxious:
-            ("Put it into words.",
-             "Writing a worry down makes it smaller.")
-        case .lonely:
-            ("Reach for a person.",
-             "A short message to someone beats any feed.")
+             "Find the smallest next step, one you could do in two minutes, and start with just that.")
         case .needed:
             ("Say what you need it for.",
-             "Access starts after a \(AccessPlan.waitSeconds)-second wait.")
+             "Access starts after a \(AccessPlan.waitSeconds)-second wait. Changed your mind? Close it.")
         }
     }
 
@@ -357,9 +363,8 @@ struct PauseView: View {
                 .frame(maxWidth: 520)
                 .revealOnAppear(delay: 0.4, duration: 1.2)
 
-            reflectionField(for: reason)
-
             if reason == .needed {
+                reflectionField(for: reason)
                 needed
             }
         }
@@ -374,17 +379,16 @@ struct PauseView: View {
         max(0, (chosen?.minimumWords ?? 0) - Reflection.wordCount(note))
     }
 
-    /// Close appears once an answer has its words. The access countdown has no buttons:
-    /// there's nothing left to decide, only fifteen seconds to wait.
+    /// Close is offered as soon as any answer is picked, and only then. The access countdown
+    /// has no buttons: there's nothing left to decide, only fifteen seconds to wait.
     private var closeOffered: Bool {
         switch phase {
         case .breathing, .asking, .waitingForAccess: false
-        case .answering: wordsLeft == 0
+        case .answering: !answered
         }
     }
 
-    /// The written reason: what set the feeling off, in their own words. Optional for a
-    /// feeling, so turning back stays one click; required for "I need it", the way in.
+    /// What the access is for, in their own words: required for "I need it", the way in.
     private func reflectionField(for reason: UrgeReason) -> some View {
         VStack(spacing: Theme.Space.snug) {
             Text(reason.prompt)
@@ -392,7 +396,7 @@ struct PauseView: View {
                 .foregroundStyle(.white.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
 
-            TextField(reason.requiresWriting ? "Write at least \(reason.minimumWords) words" : "A few words, if you like",
+            TextField("Write at least \(reason.minimumWords) words",
                       text: $note, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.body)
@@ -408,14 +412,9 @@ struct PauseView: View {
                 }
                 .focused($noteFocused)
                 .onAppear { noteFocused = true }
-                .onSubmit {
-                    // Return closes (a feeling needs no words); "I need it" picks a duration instead.
-                    if reason != .needed, wordsLeft == 0 { close() }
-                }
                 .accessibilityLabel(reason.prompt)
 
-            Text(!reason.requiresWriting ? "Optional. It stays in your Journal."
-                 : wordsLeft == 0 ? "Thank you. Ready when you are."
+            Text(wordsLeft == 0 ? "Thank you. Ready when you are."
                  : "\(wordsLeft) more word\(wordsLeft == 1 ? "" : "s")")
                 .font(.caption.weight(.medium))
                 .monospacedDigit()
@@ -533,8 +532,11 @@ struct PauseView: View {
         .disabled(!closeOffered)
     }
 
+    /// The person's own close. For "I need it", they changed their mind; any words they'd
+    /// started go to the journal with it.
     private func close() {
         guard closeOffered else { return }
+        answered = true
         onEvent(.close(chosen, reflection: chosen == nil || trimmedNote.isEmpty ? nil : trimmedNote))
     }
 }
@@ -609,11 +611,11 @@ private extension Color {
     /// use, so the pause speaks the same visual language as the rest of the app.
     static func tint(for reason: UrgeReason) -> Color {
         switch reason {
-        case .bored: Color(nsColor: .systemYellow)
-        case .tired: Color(nsColor: .systemIndigo)
-        case .stuck: Color(nsColor: .systemOrange)
-        case .anxious: Color(nsColor: .systemTeal)
-        case .lonely: Color(nsColor: .systemPink)
+        case .habit: Color(nsColor: .systemIndigo)
+        case .checking: Color(nsColor: .systemPink)
+        case .waiting: Color(nsColor: .systemYellow)
+        case .rest: Color(nsColor: .systemTeal)
+        case .avoiding: Color(nsColor: .systemOrange)
         case .needed: Color(nsColor: .systemGreen)
         }
     }

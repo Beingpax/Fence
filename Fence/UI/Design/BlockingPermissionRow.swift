@@ -17,7 +17,7 @@ struct BlockingPermissionRow: View {
 
     var body: some View {
         let feedback = Self.feedback(for: permission, model: model)
-        let tint: Color = feedback.action == nil ? Paper.mint : .orange
+        let tint: Color = feedback.action == nil ? Palette.positive : .orange
         let content = row(detail: feedback.detail, action: feedback.action, tint: tint)
         if inPanel {
             content.padding(.vertical, 2)

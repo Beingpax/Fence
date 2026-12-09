@@ -253,7 +253,7 @@ final class ReachJournal: @unchecked Sendable {
                 window_title     text,
                 visit            integer not null, -- reach number for this rule within the hour
                 wait_seconds     integer not null,
-                feeling          text,            -- bored, tired, stuck, anxious, lonely, needed
+                feeling          text,            -- habit, checking, waiting, rest, avoiding, needed
                 reflection       text,            -- what they wrote, in their own words
                 reflection_words integer,
                 outcome          text not null,   -- open, closed, break, dismissed, left_early
@@ -339,8 +339,8 @@ final class ReachJournal: @unchecked Sendable {
     }
 }
 
-/// The written reason the pause asks for once an answer is picked: optional for a
-/// feeling, required for "I need it". How many words each needs is `UrgeReason.minimumWords`.
+/// The written reason "I need it" asks for (`UrgeReason.minimumWords`). A feeling's screen has
+/// nothing to write, so those rows carry no words.
 enum Reflection {
     /// Words with at least one letter or digit, so a run of spaces or dashes doesn't count.
     static func wordCount(_ text: String) -> Int {

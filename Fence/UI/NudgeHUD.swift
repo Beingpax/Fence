@@ -375,7 +375,7 @@ private struct NudgeMessage: View {
                     Text(timerInterval: Date()...max(endsAt, Date()), countsDown: true)
                         .font(.callout.weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(Paper.coralText)
+                        .foregroundStyle(Palette.accentText)
                         .fixedSize()
                 }
             }

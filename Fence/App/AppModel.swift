@@ -40,6 +40,12 @@ final class AppModel {
     @ObservationIgnored private var nextServiceCheck = Date.distantPast
     /// When Fence last tried to bring an offline helper back. See `repairHelperIfDue`.
     @ObservationIgnored private var lastHelperRepair = Date.distantPast
+    /// Dashboard only: since when a block has needed the helper, and when Fence last asked
+    /// launchd to start it. See `syncBackgroundService`.
+    @ObservationIgnored private var helperNeededSince: Date?
+    @ObservationIgnored private var lastHelperStart = Date.distantPast
+    /// Helper only: since when no block has needed it. See `leaveIfIdle`.
+    @ObservationIgnored private var idleSince: Date?
     @ObservationIgnored private var monitorLease: ProcessLease?
     @ObservationIgnored private var serviceObservers: [NSObjectProtocol] = []
 
@@ -318,6 +324,7 @@ final class AppModel {
         // Read from disk just above, so not again. Preferences every fifth tick: the
         // dashboard also says when it changes one (`tellHelperAboutPreferences`).
         reconcileMonitoring(refreshStore: false, readPreferences: tickCount % 5 == 0)
+        if EnforcementService.isAgent { leaveIfIdle() }
         if tickCount % 5 == 0 {
             restartIfReplaced()
             replaceStaleHelper()
@@ -364,7 +371,9 @@ final class AppModel {
             monitor.stop()
             nudgeHUD.hide()
             ReachJournal.shared.flush()
-            exit(0)
+            // Not 0: launchd brings the helper back only after an unsuccessful exit
+            // (`KeepAlive` → `SuccessfulExit` false). With nothing to enforce it leaves for good.
+            exit(store.needsHelper() ? EX_TEMPFAIL : 0)
         } else {
             relaunchDashboard()
         }
@@ -509,24 +518,67 @@ final class AppModel {
         EnforcementService.notify(EnforcementService.rulesChanged)
     }
 
+    /// Registered and running are separate (27 Nov 2026, the user's call). Once setup has
+    /// allowed background blocking the helper stays registered, so switching a block on
+    /// never asks macOS to announce a new background item. It *runs* only while a block
+    /// needs it (`BlockStore.needsHelper`): it leaves by itself once none does
+    /// (`leaveIfIdle`), and this starts it again the moment one is switched on.
     private func syncBackgroundService(agentReady: Bool) {
-        let wanted = Preferences.keepBackgroundBlockingEnabled || store.blocks.contains { $0.isEnabled || $0.isLocked() }
-        if backgroundServiceOffline && (agentReady || !wanted) { backgroundServiceOffline = false }
-        guard serviceWanted != wanted || Date() >= nextServiceCheck else { return }
-        let firstAttempt = serviceWanted != wanted
-        serviceWanted = wanted
-        nextServiceCheck = Date().addingTimeInterval(15)
-        do {
-            let enabled = try registerAgent(wanted)
-            backgroundRegistrationFailed = false
-            backgroundServiceOffline = wanted && enabled && !agentReady && !firstAttempt
-            if backgroundServiceOffline { repairHelperIfDue() }
-        } catch {
-            backgroundRegistrationFailed = wanted
-            backgroundServiceOffline = false
-            Self.log.error("Background registration: \(error.localizedDescription, privacy: .public)")
+        let now = Date()
+        let needed = store.needsHelper(at: now)
+        let wanted = Preferences.keepBackgroundBlockingEnabled || needed
+        if needed { helperNeededSince = helperNeededSince ?? now } else { helperNeededSince = nil }
+        if backgroundServiceOffline && (agentReady || !needed) { backgroundServiceOffline = false }
+
+        if serviceWanted != wanted || now >= nextServiceCheck {
+            let firstAttempt = serviceWanted != wanted
+            serviceWanted = wanted
+            nextServiceCheck = now.addingTimeInterval(15)
+            // Started a moment ago and not up yet isn't offline: launchd needs a second.
+            let waitedLong = helperNeededSince.map { now.timeIntervalSince($0) >= 10 } ?? false
+            do {
+                let enabled = try registerAgent(wanted)
+                backgroundRegistrationFailed = false
+                backgroundServiceOffline = needed && enabled && !agentReady && !firstAttempt && waitedLong
+                if backgroundServiceOffline { repairHelperIfDue() }
+            } catch {
+                backgroundRegistrationFailed = wanted
+                backgroundServiceOffline = false
+                Self.log.error("Background registration: \(error.localizedDescription, privacy: .public)")
+            }
+            refreshBackgroundServiceStatus()
         }
-        refreshBackgroundServiceStatus()
+
+        // A block needs the helper and it isn't running: ask launchd to start it, at most
+        // every five seconds. Already running, this does nothing.
+        if needed, !agentReady, backgroundServiceStatus == .enabled, now.timeIntervalSince(lastHelperStart) >= 5 {
+            lastHelperStart = now
+            EnforcementService.start()
+        }
+    }
+
+    /// Helper only: exits once no block has needed it for two minutes (as SelfControl's
+    /// helper does), never while a pause, "I need it" access or a card is on screen. Exit 0
+    /// is a clean exit, so launchd leaves it down until the app starts it again. The wait
+    /// keeps a block switched off and on again from stopping and starting the helper, and
+    /// covers a save still on its way to disk.
+    private static let helperIdleLimit: TimeInterval = 120
+
+    private func leaveIfIdle() {
+        let now = Date()
+        guard !store.needsHelper(at: now), !pause.isShowing, allowances.isEmpty, !nudgeHUD.isShowing else {
+            idleSince = nil
+            return
+        }
+        guard let since = idleSince else {
+            idleSince = now
+            return
+        }
+        guard now.timeIntervalSince(since) >= Self.helperIdleLimit else { return }
+        Self.log.notice("No block needs the background helper; leaving until one does")
+        monitor.stop()
+        ReachJournal.shared.flush()
+        exit(0)
     }
 
     /// Brings back a helper that macOS still allows but launchd isn't running. Without this
@@ -1185,6 +1237,9 @@ final class AppModel {
         guard backgroundBlockingAllowed else { return false }
         Preferences.keepBackgroundBlockingEnabled = true
         store.add(block)
+        // The first block starts working the moment setup ends (27 Nov 2026, the user's
+        // call). Switched on through the store, like the switch does, so its lock engages.
+        _ = store.setEnabled(true, for: block.id)
         log("Created “\(block.name)”", symbol: "plus.circle")
         hasCompletedOnboarding = true
         Preferences.hasCompletedOnboarding = true

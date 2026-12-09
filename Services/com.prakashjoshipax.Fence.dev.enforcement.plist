@@ -6,7 +6,11 @@
     <key>BundleProgram</key><string>Contents/MacOS/Fence Dev</string>
     <key>ProgramArguments</key>
     <array><string>Fence Dev</string><string>--enforcement-agent</string></array>
-    <key>KeepAlive</key><true/>
+    <!-- Starts at login, comes back after a crash or a kill, and stays down after a clean
+         exit: the helper leaves with 0 once no block needs it, and the app starts it
+         again (launchctl kickstart) when one does. -->
+    <key>KeepAlive</key>
+    <dict><key>SuccessfulExit</key><false/></dict>
     <key>LimitLoadToSessionType</key><string>Aqua</string>
 </dict>
 </plist>

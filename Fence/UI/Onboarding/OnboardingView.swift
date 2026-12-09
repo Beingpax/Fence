@@ -8,7 +8,7 @@ import SwiftUI
 /// bundle ID ever shown to the user. The flow can be re-run later from Settings.
 ///
 /// Every part here is drawn by hand rather than taken from the stock controls: warm paper,
-/// coral and mint, soft rounded type, and things that squish when pressed. Marigold is the
+/// accent and green, soft rounded type, and things that squish when pressed. Marigold is the
 /// mascot's alone.
 /// The mascot peeks over the welcome card and waves over the last one.
 ///
@@ -85,7 +85,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Paper.background.ignoresSafeArea()
+            OnboardingBackground()
             DotGrid().ignoresSafeArea()
 
             ZStack {
@@ -171,12 +171,16 @@ struct OnboardingView: View {
         .padding(.bottom, 26)
         .padding(.top, 44)
         .background(alignment: .bottom) {
-            LinearGradient(
-                colors: [Paper.background.opacity(0), Paper.background.opacity(0.94), Paper.background],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .allowsHitTesting(false)
+            // The same material, faded in, so scrolling pages slip under the buttons.
+            OnboardingBackground()
+                .mask {
+                    LinearGradient(
+                        colors: [.clear, .black.opacity(0.94), .black],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .allowsHitTesting(false)
         }
     }
 
@@ -256,7 +260,7 @@ struct OnboardingView: View {
                     VStack(spacing: 10) {
                         Text(Step.welcome.title)
                             .font(.system(size: 34, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Paper.ink)
+                            .foregroundStyle(Palette.ink)
                             .multilineTextAlignment(.center)
                         Text(Step.welcome.subtitle)
                             .font(.system(size: 15, design: .rounded))
@@ -272,11 +276,11 @@ struct OnboardingView: View {
                 .frame(maxWidth: 560)
 
                 HStack(alignment: .top, spacing: 12) {
-                    PromiseCard(symbol: "scope", swatch: .coral, title: "Block what pulls you",
+                    PromiseCard(symbol: "scope", swatch: .accent, title: "Block what pulls you",
                                 detail: "Whole sites, parts of sites like Shorts, or apps.")
-                    PromiseCard(symbol: "lock.laptopcomputer", swatch: .coral, title: "Stays on this Mac",
+                    PromiseCard(symbol: "lock.laptopcomputer", swatch: .accent, title: "Stays on this Mac",
                                 detail: "Fence reads the current app and address. Nothing leaves.")
-                    PromiseCard(symbol: "heart.fill", swatch: .coral, title: "Kind, not cruel",
+                    PromiseCard(symbol: "heart.fill", swatch: .accent, title: "Kind, not cruel",
                                 detail: "A pause and a better idea, never a punishment.")
                 }
             }
@@ -315,9 +319,9 @@ struct OnboardingView: View {
                 Button(action: addCustom) {
                     Image(systemName: "plus")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Paper.onCoral)
+                        .foregroundStyle(Palette.onAccent)
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(Paper.coral))
+                        .background(Circle().fill(Palette.accent))
                 }
                 .buttonStyle(SquishButtonStyle())
                 .disabled(isCustomEntryEmpty)
@@ -367,9 +371,9 @@ struct OnboardingView: View {
             HStack(spacing: 12) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Paper.ink.opacity(0.7))
+                    .foregroundStyle(Palette.ink.opacity(0.7))
                     .frame(width: 30, height: 30)
-                    .background(Circle().fill(Paper.tile))
+                    .background(Circle().fill(Palette.tile))
                 Text("Fence reads only the app in front and its address. Nothing is recorded, and nothing leaves this Mac.")
                     .font(.system(size: 13, design: .rounded))
                     .foregroundStyle(.secondary)
@@ -455,13 +459,13 @@ struct OnboardingView: View {
                             DoneCheck()
                             Text("Tour done")
                                 .font(PlayType.rounded(15, .bold))
-                                .foregroundStyle(Paper.onCoralSolid)
+                                .foregroundStyle(Palette.onAccentSolid)
                         }
                         .padding(.leading, 8)
                         .padding(.trailing, 16)
                         .padding(.vertical, 8)
-                        .background(Capsule(style: .continuous).fill(Paper.coralSolid))
-                        .shadow(color: Paper.coralSolid.opacity(0.35), radius: 14, y: 6)
+                        .background(Capsule(style: .continuous).fill(Palette.accentSolid))
+                        .shadow(color: Palette.accentSolid.opacity(0.35), radius: 14, y: 6)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                     }
                 }
@@ -540,8 +544,8 @@ struct OnboardingView: View {
                 .transition(.opacity)
             }
 
-            Note(symbol: "moon.zzz.fill",
-                 text: "It starts switched off. Turn it on from the menu bar whenever you want it.")
+            Note(symbol: "checkmark.shield.fill",
+                 text: "It switches on as soon as you finish. With a lock, it stays on until the lock lets go.")
         }
     }
 
@@ -691,14 +695,14 @@ private struct StepHeader: View {
                     .font(PlayType.rounded(11, .bold))
                     .tracking(1.1)
             }
-            .foregroundStyle(Paper.coralText)
+            .foregroundStyle(Palette.accentText)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Capsule().fill(Paper.coralSoft))
+            .background(Capsule().fill(Palette.accentSoft))
 
             Text(step.title)
                 .font(PlayType.rounded(30, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(step.subtitle)
@@ -719,10 +723,10 @@ private struct SetupLabel: View {
         HStack(spacing: 7) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Paper.ink.opacity(0.55))
+                .foregroundStyle(Palette.ink.opacity(0.55))
             Text(text)
                 .font(PlayType.rounded(15, .semibold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
         }
     }
 }
@@ -747,7 +751,7 @@ private struct Note: View {
 
 // MARK: - Progress
 
-/// Pebbles on a string: done ones are filled coral, the current one is a larger coral pebble.
+/// Pebbles on a string: done ones are filled accent, the current one is a larger accent pebble.
 private struct ProgressPath: View {
     let count: Int
     let current: Int
@@ -759,7 +763,7 @@ private struct ProgressPath: View {
             ForEach(0..<count, id: \.self) { index in
                 if index > 0 {
                     Capsule()
-                        .fill(index <= current ? Paper.coral : Color.primary.opacity(0.14))
+                        .fill(index <= current ? Palette.accent : Color.primary.opacity(0.14))
                         .frame(width: 14, height: 2)
                 }
                 pebble(index)
@@ -775,8 +779,8 @@ private struct ProgressPath: View {
         let isDone = index < current
         let size: CGFloat = isCurrent ? 14 : 9
         return ZStack {
-            Circle().fill(isCurrent || isDone ? Paper.coral : Color.clear)
-            Circle().strokeBorder(isCurrent || isDone ? Paper.coral : Color.primary.opacity(0.22), lineWidth: 1.5)
+            Circle().fill(isCurrent || isDone ? Palette.accent : Color.clear)
+            Circle().strokeBorder(isCurrent || isDone ? Palette.accent : Color.primary.opacity(0.22), lineWidth: 1.5)
         }
         .frame(width: size, height: size)
     }
@@ -801,7 +805,7 @@ private struct PromiseCard: View {
                 .background(Circle().fill(swatch.fill))
             Text(title)
                 .font(PlayType.rounded(14, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
             Text(detail)
                 .font(PlayType.rounded(12))
                 .foregroundStyle(.secondary)
@@ -818,7 +822,7 @@ private struct PromiseCard: View {
 
 // MARK: - Distractions
 
-/// One pre-made list as a big tile. Chosen, it fills with solid coral and its check pops;
+/// One pre-made list as a big tile. Chosen, it fills with solid accent and its check pops;
 /// the examples underneath say what it covers without a single hostname.
 private struct ListTile: View {
     let list: PreMadeList
@@ -843,12 +847,12 @@ private struct ListTile: View {
                 HStack(alignment: .top) {
                     Image(systemName: "\(list.symbol).fill")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(isSelected ? Paper.coralSolid : Paper.ink.opacity(0.75))
+                        .foregroundStyle(isSelected ? Palette.accentSolid : Palette.ink.opacity(0.75))
                         .symbolEffect(.bounce, value: isSelected)
                         .frame(width: 38, height: 38)
                         .background {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(isSelected ? Color.white : Paper.tile)
+                                .fill(isSelected ? Color.white : Palette.tile)
                         }
                     Spacer(minLength: 0)
                     TileCheck(isOn: isSelected)
@@ -858,18 +862,18 @@ private struct ListTile: View {
 
                 Text(list.title)
                     .font(PlayType.rounded(18, .heavy))
-                    .foregroundStyle(isSelected ? Paper.onCoralSolid : Paper.ink)
+                    .foregroundStyle(isSelected ? Palette.onAccentSolid : Palette.ink)
 
                 FlowLayout(spacing: 5) {
                     ForEach(examples, id: \.self) { example in
                         Text(example)
                             .font(PlayType.rounded(10.5, .semibold))
-                            .foregroundStyle(isSelected ? Paper.onCoralSolid : Paper.ink.opacity(0.65))
+                            .foregroundStyle(isSelected ? Palette.onAccentSolid : Palette.ink.opacity(0.65))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background {
                                 Capsule(style: .continuous)
-                                    .fill(isSelected ? Color.white.opacity(0.22) : Paper.tile)
+                                    .fill(isSelected ? Color.white.opacity(0.22) : Palette.tile)
                             }
                     }
                 }
@@ -878,10 +882,10 @@ private struct ListTile: View {
             .padding(14)
             // Fills its grid row, so the two tiles side by side always match.
             .frame(maxWidth: .infinity, minHeight: 124, maxHeight: .infinity, alignment: .topLeading)
-            .background(shape.fill(isSelected ? Paper.coralSolid : Paper.card))
-            .overlay(shape.strokeBorder(Paper.hairline.opacity(isSelected ? 0 : 1), lineWidth: 1))
+            .background(shape.fill(isSelected ? Palette.accentSolid : Palette.card))
+            .overlay(shape.strokeBorder(Palette.hairline.opacity(isSelected ? 0 : 1), lineWidth: 1))
             .shadow(
-                color: isSelected ? Paper.coralSolid.opacity(0.3) : .black.opacity(isHovering ? 0.08 : 0.04),
+                color: isSelected ? Palette.accentSolid.opacity(0.3) : .black.opacity(isHovering ? 0.08 : 0.04),
                 radius: isSelected ? 16 : (isHovering ? 14 : 10),
                 y: isSelected ? 8 : (isHovering ? 7 : 4)
             )
@@ -899,7 +903,7 @@ private struct ListTile: View {
     }
 }
 
-/// A round check on a list tile: an empty ring, or a white disc with a coral tick that pops in.
+/// A round check on a list tile: an empty ring, or a white disc with a accent tick that pops in.
 private struct TileCheck: View {
     let isOn: Bool
 
@@ -913,7 +917,7 @@ private struct TileCheck: View {
                 .overlay {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .black))
-                        .foregroundStyle(Paper.coralSolid)
+                        .foregroundStyle(Palette.accentSolid)
                 }
                 .scaleEffect(isOn ? 1 : 0.3)
                 .opacity(isOn ? 1 : 0)
@@ -935,15 +939,15 @@ private struct PaperField: View {
         TextField("", text: $text, prompt: Text(prompt))
             .textFieldStyle(.plain)
             .font(PlayType.rounded(14))
-            .foregroundStyle(Paper.ink)
+            .foregroundStyle(Palette.ink)
             .focused($isFocused)
             .onSubmit(onSubmit)
             .padding(.horizontal, 16)
             .frame(height: 40)
-            .background(Capsule(style: .continuous).fill(Paper.background))
+            .background(Capsule(style: .continuous).fill(Palette.background))
             .overlay {
                 Capsule(style: .continuous)
-                    .strokeBorder(isFocused ? Paper.coral : Paper.hairline, lineWidth: isFocused ? 1.5 : 1)
+                    .strokeBorder(isFocused ? Palette.accent : Palette.hairline, lineWidth: isFocused ? 1.5 : 1)
             }
             .animation(.easeOut(duration: 0.15), value: isFocused)
     }
@@ -963,10 +967,10 @@ private struct TagPill: View {
                     .font(.system(size: 8, weight: .black))
                     .opacity(0.6)
             }
-            .foregroundStyle(Paper.onCoral)
+            .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Capsule(style: .continuous).fill(Paper.coral))
+            .background(Capsule(style: .continuous).fill(Palette.accent))
         }
         .buttonStyle(SquishButtonStyle())
         .help("Remove \(text)")
@@ -1019,7 +1023,7 @@ private struct FlowLayout: Layout {
 // MARK: - Permissions
 
 /// One permission: a numbered tile, its name, one line about it, and the one control that
-/// sorts it out. Once it's allowed the whole card fills with coral and a white check takes
+/// sorts it out. Once it's allowed the whole card fills with accent and a white check takes
 /// the control's place (26 Nov 2026, the user's call: a colour change, not a green border
 /// and a green tick).
 private struct PermissionStep<Accessory: View>: View {
@@ -1035,19 +1039,19 @@ private struct PermissionStep<Accessory: View>: View {
         HStack(alignment: .center, spacing: 16) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(isDone ? Paper.coralSolid : Paper.ink.opacity(0.75))
+                .foregroundStyle(isDone ? Palette.accentSolid : Palette.ink.opacity(0.75))
                 .frame(width: 52, height: 52)
                 .background {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(isDone ? Color.white : Paper.tile)
+                        .fill(isDone ? Color.white : Palette.tile)
                 }
                 .overlay(alignment: .topLeading) {
                     Text("\(number)")
                         .font(PlayType.rounded(11, .heavy))
-                        .foregroundStyle(Paper.onCoralSolid)
+                        .foregroundStyle(Palette.onAccentSolid)
                         .frame(width: 21, height: 21)
-                        .background(Circle().fill(Paper.coralSolid))
-                        .overlay(Circle().strokeBorder(Paper.card, lineWidth: 2))
+                        .background(Circle().fill(Palette.accentSolid))
+                        .overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
                         .offset(x: -6, y: -6)
                         .scaleEffect(isDone ? 0.2 : 1)
                         .opacity(isDone ? 0 : 1)
@@ -1056,10 +1060,10 @@ private struct PermissionStep<Accessory: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(PlayType.rounded(17, .bold))
-                    .foregroundStyle(isDone ? Paper.onCoralSolid : Paper.ink)
+                    .foregroundStyle(isDone ? Palette.onAccentSolid : Palette.ink)
                 Text(detail)
                     .font(PlayType.rounded(12.5))
-                    .foregroundStyle(isDone ? Paper.onCoralSolid.opacity(0.85) : Color.secondary)
+                    .foregroundStyle(isDone ? Palette.onAccentSolid.opacity(0.85) : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -1073,16 +1077,16 @@ private struct PermissionStep<Accessory: View>: View {
             }
         }
         .padding(18)
-        .background(shape.fill(isDone ? Paper.coralSolid : Paper.card))
-        .overlay(shape.strokeBorder(Paper.hairline.opacity(isDone ? 0 : 1), lineWidth: 1))
-        .shadow(color: isDone ? Paper.coralSolid.opacity(0.25) : .black.opacity(0.04), radius: isDone ? 14 : 10, y: isDone ? 6 : 4)
+        .background(shape.fill(isDone ? Palette.accentSolid : Palette.card))
+        .overlay(shape.strokeBorder(Palette.hairline.opacity(isDone ? 0 : 1), lineWidth: 1))
+        .shadow(color: isDone ? Palette.accentSolid.opacity(0.25) : .black.opacity(0.04), radius: isDone ? 14 : 10, y: isDone ? 6 : 4)
         .animation(.spring(response: 0.4, dampingFraction: 0.72), value: isDone)
         .accessibilityElement(children: .contain)
         .accessibilityValue(isDone ? "done" : "needs doing")
     }
 }
 
-/// A white disc with a bold coral tick, the same check the list tiles use, a size up.
+/// A white disc with a bold accent tick, the same check the list tiles use, a size up.
 private struct DoneCheck: View {
     var body: some View {
         Circle()
@@ -1091,7 +1095,7 @@ private struct DoneCheck: View {
             .overlay {
                 Image(systemName: "checkmark")
                     .font(.system(size: 14, weight: .black))
-                    .foregroundStyle(Paper.coralSolid)
+                    .foregroundStyle(Palette.accentSolid)
             }
             .shadow(color: .black.opacity(0.1), radius: 3, y: 1)
             .accessibilityHidden(true)
@@ -1109,12 +1113,12 @@ private struct TourPromise: View {
         HStack(spacing: 9) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Paper.coralSolid)
+                .foregroundStyle(Palette.accentSolid)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(Paper.coralSoft))
+                .background(Circle().fill(Palette.accentSoft))
             Text(text)
                 .font(PlayType.rounded(13, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
@@ -1148,7 +1152,7 @@ private struct CornerMascot: View {
 }
 
 /// A small Mac screen acting out one stop: the heads-up in the corner with its ten seconds
-/// draining, the cheer once the tab is closed, or the pause's night sky. A coral note on top
+/// draining, the cheer once the tab is closed, or the pause's night sky. A accent note on top
 /// names the moment.
 private struct TourScreen: View {
     enum Stage: Equatable { case headsUp, pause, cheer }
@@ -1172,7 +1176,7 @@ private struct TourScreen: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         ZStack(alignment: .topLeading) {
-            shape.fill(stage == .pause ? Self.night : Paper.tile)
+            shape.fill(stage == .pause ? Self.night : Palette.tile)
             if stage == .pause {
                 StarField(animates: animates)
             } else {
@@ -1216,7 +1220,7 @@ private struct TourScreen: View {
             .padding(14)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(stage == .pause ? Color.white.opacity(0.12) : Paper.hairline, lineWidth: 1))
+        .overlay(shape.strokeBorder(stage == .pause ? Color.white.opacity(0.12) : Palette.hairline, lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(note.text)
     }
@@ -1228,20 +1232,20 @@ private struct TourScreen: View {
             Text(note.text)
                 .font(PlayType.rounded(12, .bold))
         }
-        .foregroundStyle(Paper.onCoralSolid)
+        .foregroundStyle(Palette.onAccentSolid)
         .padding(.horizontal, 11)
         .padding(.vertical, 6)
-        .background(Capsule(style: .continuous).fill(Paper.coralSolid))
-        .shadow(color: Paper.coralSolid.opacity(0.3), radius: 6, y: 3)
+        .background(Capsule(style: .continuous).fill(Palette.accentSolid))
+        .shadow(color: Palette.accentSolid.opacity(0.3), radius: 6, y: 3)
     }
 
     private var pausePanel: some View {
         VStack(spacing: 12) {
-            Text("What’s pulling you here?")
+            Text("What brought you here?")
                 .font(PlayType.rounded(15, .semibold))
                 .foregroundStyle(.white)
             HStack(spacing: 6) {
-                ForEach([UrgeReason.bored, .stuck, .tired]) { reason in
+                ForEach([UrgeReason.habit, .checking, .waiting]) { reason in
                     MiniChip(symbol: reason.symbol, text: reason.title)
                 }
             }
@@ -1273,24 +1277,24 @@ private struct MiniBrowser: View {
                     Text(showsPage ? TourScreen.site : "Start Page")
                         .font(PlayType.rounded(10, .semibold))
                 }
-                .foregroundStyle(Paper.ink.opacity(showsPage ? 0.75 : 0.4))
+                .foregroundStyle(Palette.ink.opacity(showsPage ? 0.75 : 0.4))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity)
-                .background(Capsule(style: .continuous).fill(Paper.background))
+                .background(Capsule(style: .continuous).fill(Palette.background))
                 .padding(.leading, 6)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
 
-            Rectangle().fill(Paper.hairline).frame(height: 1)
+            Rectangle().fill(Palette.hairline).frame(height: 1)
 
             VStack(alignment: .leading, spacing: 7) {
                 if showsPage {
-                    Capsule().fill(Paper.ink.opacity(0.16)).frame(width: 110, height: 10)
+                    Capsule().fill(Palette.ink.opacity(0.16)).frame(width: 110, height: 10)
                     ForEach([0.92, 0.8, 0.86, 0.55], id: \.self) { fraction in
                         GeometryReader { proxy in
-                            Capsule().fill(Paper.ink.opacity(0.07))
+                            Capsule().fill(Palette.ink.opacity(0.07))
                                 .frame(width: proxy.size.width * fraction, height: 6)
                         }
                         .frame(height: 6)
@@ -1300,8 +1304,8 @@ private struct MiniBrowser: View {
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .background(shape.fill(Paper.card))
-        .overlay(shape.strokeBorder(Paper.hairline, lineWidth: 1))
+        .background(shape.fill(Palette.card))
+        .overlay(shape.strokeBorder(Palette.hairline, lineWidth: 1))
         .shadow(color: .black.opacity(0.06), radius: 8, y: 3)
     }
 }
@@ -1338,7 +1342,7 @@ private struct MiniNudge: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(headline)
                 .font(PlayType.rounded(11, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Text(detail)
@@ -1347,12 +1351,12 @@ private struct MiniNudge: View {
                 .lineLimit(2)
             if drains {
                 Capsule()
-                    .fill(Paper.ink.opacity(0.08))
+                    .fill(Palette.ink.opacity(0.08))
                     .frame(height: 4)
                     .overlay(alignment: .leading) {
                         // Empties from the right, anchored at its leading edge, like the pause's.
                         Capsule()
-                            .fill(Paper.coralSolid)
+                            .fill(Palette.accentSolid)
                             .scaleEffect(x: drained ? 0.001 : 1, anchor: .leading)
                     }
                     .padding(.top, 4)
@@ -1363,13 +1367,13 @@ private struct MiniNudge: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Paper.card))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Paper.hairline, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.card))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
         .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
     }
 }
 
-/// A few coral sparkles that burst out once beside the cheer card.
+/// A few accent sparkles that burst out once beside the cheer card.
 private struct Sparkles: View {
     let animates: Bool
     @State private var burst = false
@@ -1384,7 +1388,7 @@ private struct Sparkles: View {
                 let point = Self.points[index]
                 Image(systemName: "sparkle")
                     .font(.system(size: point.size, weight: .bold))
-                    .foregroundStyle(Paper.coralSolid)
+                    .foregroundStyle(Palette.accentSolid)
                     .offset(x: point.x, y: point.y)
                     .scaleEffect(burst ? 1 : 0.1)
                     .opacity(burst ? 1 : 0)
@@ -1483,10 +1487,10 @@ private struct BigNameField: View {
             TextField("", text: $text, prompt: Text(prompt))
                 .textFieldStyle(.plain)
                 .font(PlayType.rounded(26, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .focused($isFocused)
             Capsule()
-                .fill(isFocused ? Paper.coral : Paper.hairline)
+                .fill(isFocused ? Palette.accent : Palette.hairline)
                 .frame(height: isFocused ? 3 : 2)
         }
         .animation(.easeOut(duration: 0.18), value: isFocused)
@@ -1511,14 +1515,14 @@ private struct AppChip: View {
                 Image(systemName: isIncluded ? "checkmark" : "plus")
                     .font(.system(size: 9, weight: .black))
             }
-            .foregroundStyle(isIncluded ? Paper.onCoral : Paper.ink.opacity(0.6))
+            .foregroundStyle(isIncluded ? Palette.onAccent : Palette.ink.opacity(0.6))
             .padding(.leading, 8)
             .padding(.trailing, 12)
             .padding(.vertical, 7)
-            .background(Capsule(style: .continuous).fill(isIncluded ? Paper.coral : Paper.card))
+            .background(Capsule(style: .continuous).fill(isIncluded ? Palette.accent : Palette.card))
             .overlay {
                 Capsule(style: .continuous)
-                    .strokeBorder(isIncluded ? Paper.coral : Paper.hairline, lineWidth: isIncluded ? 1.5 : 1)
+                    .strokeBorder(isIncluded ? Palette.accent : Palette.hairline, lineWidth: isIncluded ? 1.5 : 1)
             }
         }
         .buttonStyle(SquishButtonStyle())
@@ -1553,16 +1557,16 @@ private struct LockTile: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(isSelected ? Paper.coral : Paper.ink.opacity(0.75))
+            .foregroundStyle(isSelected ? Palette.accent : Palette.ink.opacity(0.75))
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 82)
             .background {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Paper.card)
+                    .fill(Palette.card)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(isSelected ? Paper.coral : Paper.hairline, lineWidth: isSelected ? 2 : 1)
+                    .strokeBorder(isSelected ? Palette.accent : Palette.hairline, lineWidth: isSelected ? 2 : 1)
             }
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
@@ -1642,7 +1646,7 @@ private struct ChoiceRow<Value: Hashable>: View {
     }
 }
 
-/// A capsule choice. Chosen ones fill with coral.
+/// A capsule choice. Chosen ones fill with accent.
 private struct ChoiceChip: View {
     let title: String
     let isSelected: Bool
@@ -1652,13 +1656,13 @@ private struct ChoiceChip: View {
         Button(action: action) {
             Text(title)
                 .font(PlayType.rounded(13, .semibold))
-                .foregroundStyle(isSelected ? Paper.onCoral : Paper.ink.opacity(0.8))
+                .foregroundStyle(isSelected ? Palette.onAccent : Palette.ink.opacity(0.8))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Capsule(style: .continuous).fill(isSelected ? Paper.coral : Paper.background))
+                .background(Capsule(style: .continuous).fill(isSelected ? Palette.accent : Palette.background))
                 .overlay {
                     Capsule(style: .continuous)
-                        .strokeBorder(isSelected ? Paper.coral : Paper.hairline, lineWidth: isSelected ? 1.5 : 1)
+                        .strokeBorder(isSelected ? Palette.accent : Palette.hairline, lineWidth: isSelected ? 1.5 : 1)
                 }
                 .contentShape(Capsule())
         }
@@ -1687,7 +1691,7 @@ private struct TimeChooser: View {
                 Text(Self.label(for: time))
                     .font(PlayType.rounded(30, .bold))
                     .monospacedDigit()
-                    .foregroundStyle(Paper.ink)
+                    .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText())
                     .frame(minWidth: 150)
                 RoundIconButton(symbol: "plus", label: "Fifteen minutes later") { shift(by: 15) }
@@ -1728,10 +1732,10 @@ private struct RoundIconButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(Paper.background))
-                .overlay(Circle().strokeBorder(Paper.hairline, lineWidth: 1))
+                .background(Circle().fill(Palette.background))
+                .overlay(Circle().strokeBorder(Palette.hairline, lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(SquishButtonStyle())
@@ -1753,7 +1757,7 @@ private struct LoadingDots: View {
                 HStack(spacing: 5) {
                     ForEach(0..<3, id: \.self) { index in
                         Circle()
-                            .fill(Paper.coral)
+                            .fill(Palette.accent)
                             .frame(width: 8, height: 8)
                             .offset(y: bounce(at: t, index: index))
                     }

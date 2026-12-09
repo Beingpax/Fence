@@ -8,8 +8,8 @@ import SwiftUI
 /// over weeks. Below, each day that had a pause: when, what was reached for, the feeling
 /// named, the words written about it, and how it ended.
 ///
-/// Information, never a grade: no streaks, no scores, no red. Turning back is mint because
-/// it's the thing done; "I need it" access is coral; anything else stays neutral.
+/// Information, never a grade: no streaks, no scores, no red. Turning back is green because
+/// it's the thing done; "I need it" access is accent; anything else stays neutral.
 struct JournalView: View {
     /// How far back the page reads. The database keeps everything.
     private static let shownDays = 28
@@ -20,26 +20,22 @@ struct JournalView: View {
 
     var body: some View {
         let now = Date()
-        ScrollView {
-            VStack(alignment: .leading, spacing: PlayRhythm.section + 4) {
-                header(now: now)
-                if loaded && entries.isEmpty {
-                    emptyCard
-                } else if loaded {
-                    TrendCard(counts: dailyCounts(now: now), now: now)
-                    facts(now: now)
-                    ForEach(days) { group in
-                        DayCard(day: group.day, entries: group.entries, now: now)
-                    }
+        PageScaffold("Journal") {
+            Text(summaryLine(now: now))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        } content: {
+            if loaded && entries.isEmpty {
+                emptyCard
+            } else if loaded {
+                TrendCard(counts: dailyCounts(now: now), now: now)
+                facts(now: now)
+                ForEach(days) { group in
+                    DayCard(day: group.day, entries: group.entries, now: now)
                 }
             }
-            .padding(.horizontal, PlayRhythm.page)
-            .padding(.top, 22)
-            .padding(.bottom, 32)
-            .frame(maxWidth: 860, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .top)
         }
-        .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.never)
         .task { await reload() }
         .onReceive(
@@ -58,20 +54,6 @@ struct JournalView: View {
     }
 
     // MARK: Header
-
-    private func header(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(summaryLine(now: now).uppercased())
-                .font(PlayType.rounded(11, .bold))
-                .tracking(0.9)
-                .foregroundStyle(Paper.coralText)
-            Text("Your journal")
-                .font(PlayType.rounded(30, .bold))
-                .foregroundStyle(Paper.ink)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
 
     private func summaryLine(now: Date) -> String {
         let week = pauses(inLast: 7, now: now)
@@ -108,12 +90,12 @@ struct JournalView: View {
         HStack(spacing: PlayRhythm.inner) {
             Image(systemName: "book.closed")
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Paper.coralText)
+                .foregroundStyle(Palette.accentText)
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(Paper.coralSoft))
+                .background(Circle().fill(Palette.accentSoft))
             Text("No pulls yet")
                 .font(PlayType.rounded(16, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
             Spacer(minLength: 0)
         }
         .help("Every time Fence catches a pull, it lands here: when, what for, and what you wrote about it.")
@@ -183,7 +165,7 @@ private struct DayCount: Identifiable {
 
 // MARK: - The trend
 
-/// Two weeks of pauses as bars, today on the right in full coral. Fewer, shorter bars over
+/// Two weeks of pauses as bars, today on the right in full accent. Fewer, shorter bars over
 /// the weeks is what the habit breaking looks like.
 private struct TrendCard: View {
     let counts: [DayCount]
@@ -216,16 +198,16 @@ private struct TrendCard: View {
             Text(count == 0 ? " " : "\(count)")
                 .font(PlayType.rounded(10, .bold))
                 .monospacedDigit()
-                .foregroundStyle(isToday ? Paper.coralText : .secondary)
+                .foregroundStyle(isToday ? Palette.accentText : .secondary)
 
             RoundedRectangle(cornerRadius: count == 0 ? 2 : 6, style: .continuous)
-                .fill(count == 0 ? Paper.tile : (isToday ? Paper.coral : Paper.coral.opacity(0.4)))
+                .fill(count == 0 ? Palette.tile : (isToday ? Palette.accent : Palette.accent.opacity(0.4)))
                 .frame(height: height)
                 .frame(maxHeight: plotHeight, alignment: .bottom)
 
             Text(isToday ? "Today" : day.formatted(.dateTime.weekday(.narrow)))
                 .font(PlayType.rounded(10, isToday ? .bold : .semibold))
-                .foregroundStyle(isToday ? Paper.coralText : .secondary)
+                .foregroundStyle(isToday ? Palette.accentText : .secondary)
                 .lineLimit(1)
                 .fixedSize()
         }
@@ -256,7 +238,7 @@ private struct DayCard: View {
         VStack(alignment: .leading, spacing: PlayRhythm.inner) {
             Text(title)
                 .font(PlayType.rounded(16, .bold))
-                .foregroundStyle(Paper.ink)
+                .foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
 
             SummaryLine(label: "Where", items: sites.map { Tally(text: $0, symbol: nil) })
@@ -331,16 +313,16 @@ private struct SummaryLine: View {
                         if let symbol = item.symbol {
                             Image(systemName: symbol)
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Paper.ink.opacity(0.7))
+                                .foregroundStyle(Palette.ink.opacity(0.7))
                         }
                         Text(item.text)
                             .font(PlayType.rounded(12, .semibold))
-                            .foregroundStyle(Paper.ink.opacity(0.85))
+                            .foregroundStyle(Palette.ink.opacity(0.85))
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Capsule(style: .continuous).fill(Paper.tile))
+                    .background(Capsule(style: .continuous).fill(Palette.tile))
                 }
             }
         }
