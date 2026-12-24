@@ -94,8 +94,10 @@ private struct GalleryExample: Identifiable {
 
     /// The heads-up before the pause, with its words and button as the app writes them.
     @MainActor
-    static func warning(count: Int, when: String, name: String, closesTab: Bool) -> Self {
-        let copy = PauseCopy.warning(name: name, blockName: "Distractions", count: count, closesTab: closesTab, variant: 0)
+    static func warning(count: Int, when: String, name: String, closesTab: Bool,
+                        afterAccess: Bool = false) -> Self {
+        let copy = PauseCopy.warning(name: name, blockName: "Distractions", count: count, closesTab: closesTab,
+                                     afterAccess: afterAccess, variant: 0)
         return GalleryExample(mood: copy.mood, when: when, surface: .nudge(NudgeContent(
             headline: copy.headline, detail: copy.detail, kind: .warning, mood: copy.mood)))
     }
@@ -104,13 +106,15 @@ private struct GalleryExample: Identifiable {
     static func reward(_ line: PauseCopy.Reward, when: String) -> Self {
         .nudge(.reward, line.mood, when: when, line.title, line.subtitle)
     }
+
+    /// Turning back after an answer.
+    static func answer(_ reason: UrgeReason) -> Self {
+        let line = PauseCopy.turnedBack[reason]?.first ?? PauseCopy.turnedBackEarly[0]
+        return .reward(line, when: "Closing after “\(reason.title)”")
+    }
 }
 
 private extension MascotGallery {
-    static func firstLine(_ lines: [PauseCopy.Reward], _ mood: MascotMood) -> PauseCopy.Reward {
-        lines.first { $0.mood == mood } ?? lines[0]
-    }
-
     @MainActor
     static func makeSections() -> [GallerySection] {
         [
@@ -134,18 +138,16 @@ private extension MascotGallery {
                        "“For You” looks like a feed", "x.com"),
             ]),
             GallerySection(title: "Turning back", examples: [
-                .reward(firstLine(PauseCopy.turnedBack, .happy), when: "Turning back: most lines"),
-                .reward(firstLine(PauseCopy.turnedBack, .cheer), when: "Turning back: an exuberant line"),
-                .reward(firstLine(PauseCopy.turnedBack, .proud), when: "Turning back: a line about strength"),
-                .reward(PauseCopy.turnedBackAgain[0], when: "Turning back on a repeat reach"),
-                .reward(PauseCopy.changedMind[0], when: "Closing after “I need it”"),
-                .reward(PauseCopy.turnedBackBecause[.avoiding]?.first ?? PauseCopy.turnedBack[0],
-                        when: "Turning back after “Avoiding a task”"),
+                .answer(.habit), .answer(.checking), .answer(.waiting),
+                .answer(.rest), .answer(.avoiding), .answer(.needed),
             ]),
             GallerySection(title: "Access and problems", examples: [
                 GalleryExample(mood: .resting, when: "“I need it” access, counting down", surface: .nudge(NudgeContent(
                     headline: "x.com is open", detail: "Reply to Sam about Friday’s plans before the meeting.",
                     kind: .access, mood: .resting, endsAt: Date().addingTimeInterval(5 * 60)))),
+                .warning(count: 2, when: "Access ran out with the page still open",
+                         name: "x.com", closesTab: true, afterAccess: true),
+                .reward(PauseCopy.turnedBackAfterAccess[0], when: "Moved on when access ran out"),
                 .nudge(.status, .worried, when: "Access couldn’t start",
                        "Access didn’t start.", "x.com wasn’t open anymore."),
                 .nudge(.status, .worried, when: "A tab couldn’t be closed",

@@ -121,6 +121,8 @@ final class AppModel {
     /// "I need it": one site, let through until this time. The block itself stays on.
     @ObservationIgnored private var allowances: [String: Date] = [:]
     @ObservationIgnored private var allowanceTasks: [String: Task<Void, Never>] = [:]
+    /// When each rule's access ran out, so the heads-up that follows says so.
+    @ObservationIgnored private var accessEnded: [String: Date] = [:]
     @ObservationIgnored private var confirmingTabClose = false
     @ObservationIgnored private var lastFilteredTab: ScreenContext?
     @ObservationIgnored private var lastFilteredAt = Date.distantPast
@@ -678,6 +680,8 @@ final class AppModel {
     /// Coming back to the same thing this soon after leaving it skips the heads-up, so
     /// stepping away can't restart the clock.
     private static let returnGrace: TimeInterval = 120
+    /// A heads-up this soon after access ran out means they never left.
+    private static let accessEndGrace: TimeInterval = 5
 
     /// A blocked page or app, read twice. First a heads-up card, and the page stays usable;
     /// the pause only comes if it's still open ten seconds later. The user's call
@@ -693,7 +697,8 @@ final class AppModel {
                     // Still inside the heads-up: theirs to use until the deadline.
                     guard now >= current.deadline else { return }
                     endWarning()
-                    beginReach(reachKey: reachKey, verdict: verdict, context: context)
+                    beginReach(reachKey: reachKey, verdict: verdict, context: context,
+                               afterAccess: current.afterAccess)
                     return
                 }
                 if let left = current.leftAt, now.timeIntervalSince(left) < Self.returnGrace {
@@ -715,6 +720,8 @@ final class AppModel {
         let now = Date()
         let recent = (warnings[reachKey] ?? []).filter { now.timeIntervalSince($0) < Self.reachWindow } + [now]
         warnings[reachKey] = recent
+        let afterAccess = accessEnded.removeValue(forKey: reachKey)
+            .map { now.timeIntervalSince($0) < Self.accessEndGrace } ?? false
 
         let name = verdict.ruleTarget?.displayName(appName: context.appName) ?? (context.host ?? context.appName)
         // A website rule in a browser means a tab to close; anything else, an app to quit.
@@ -726,11 +733,11 @@ final class AppModel {
         warning = ReachWarning(
             reachKey: reachKey, verdict: verdict, context: context, name: name,
             started: now, deadline: now.addingTimeInterval(TimeInterval(Self.warningSeconds)),
-            count: recent.count
+            count: recent.count, afterAccess: afterAccess
         )
 
         let copy = PauseCopy.warning(name: name, blockName: verdict.blockName ?? "Fence", count: recent.count,
-                                     closesTab: closesTab)
+                                     closesTab: closesTab, afterAccess: afterAccess)
         nudgeHUD.warning(headline: copy.headline, detail: copy.detail, mood: copy.mood, seconds: Self.warningSeconds)
         log("Heads-up · \(name)", symbol: "hand.raised")
 
@@ -805,7 +812,7 @@ final class AppModel {
         leaving.reset()
         clearBlank()
 
-        reward(PauseCopy.rewardForTurningBackEarly())
+        reward(PauseCopy.rewardForTurningBackEarly(afterAccess: current.afterAccess))
         log("Turned back early · \(current.name)", symbol: "arrow.uturn.backward")
 
         let context = current.context
@@ -869,7 +876,8 @@ final class AppModel {
     private static let reachWindow: TimeInterval = 3600
 
     /// One reach for a blocked site or app. Repeat reaches within the hour are counted per rule.
-    private func beginReach(reachKey: String, verdict: Verdict, context: ScreenContext) {
+    private func beginReach(reachKey: String, verdict: Verdict, context: ScreenContext,
+                            afterAccess: Bool = false) {
         let now = Date()
         var recent = (reaches[reachKey] ?? []).filter { now.timeIntervalSince($0) < Self.reachWindow }
         // Every reach from the third onward uses the same escalation level.
@@ -880,7 +888,7 @@ final class AppModel {
 
         guard let blockID = verdict.blockID else { return }
         store.recordTrigger(id: blockID, now: now)
-        let copy = PauseCopy.pause(visit: recent.count)
+        let copy = PauseCopy.pause(visit: recent.count, afterAccess: afterAccess)
         let request = PauseRequest(
             blockName: verdict.blockName ?? "Fence",
             blockID: blockID,
@@ -1007,6 +1015,7 @@ final class AppModel {
             guard !Task.isCancelled, let self else { return }
             self.allowances[reachKey] = nil
             self.allowanceTasks[reachKey] = nil
+            self.accessEnded[reachKey] = Date()
             self.hysteresis.reset()
             self.monitor.resampleSoon()
         }
@@ -1032,7 +1041,7 @@ final class AppModel {
     }
 
     private func recordTurnBack(_ reason: UrgeReason?, request: PauseRequest) {
-        reward(PauseCopy.reward(for: reason, visit: request.visit))
+        reward(PauseCopy.reward(for: reason))
         log("Turned back · \(request.target)\(reason.map { " · \($0.shortLabel)" } ?? "")",
             symbol: "arrow.uturn.backward")
     }
@@ -1041,9 +1050,7 @@ final class AppModel {
     /// behaviour that's rewarded straight away repeats, and before this, turning back got
     /// nothing at all.
     ///
-    /// Close to two hundred lines in `PauseCopy`, specific to the moment and to what they
-    /// named, each with its mood, and dealt so none repeats soon: the same line every time
-    /// stops being heard.
+    /// The lines in `PauseCopy` are about the answer they picked, each with its mood.
     private func reward(_ line: PauseCopy.Reward) {
         nudgeHUD.reward(headline: line.title, detail: line.subtitle, mood: line.mood)
         if playNudgeSounds { NudgeSound.playReward() }
@@ -1161,7 +1168,7 @@ final class AppModel {
     }
 
     func previewReward() {
-        reward(PauseCopy.reward(for: nil, visit: 1))
+        reward(PauseCopy.reward(for: nil))
     }
 
     /// Settings → Previews: every mascot mood in turn on the nudge card, with its name and
@@ -1395,6 +1402,8 @@ private struct ReachWarning {
     let deadline: Date
     /// Which heads-up this is for the rule within the hour: 1, 2, 3 or more.
     let count: Int
+    /// "I need it" time just ran out with this still open.
+    let afterAccess: Bool
     /// When they turned back during it, if they did.
     var leftAt: Date?
 }

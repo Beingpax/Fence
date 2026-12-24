@@ -38,7 +38,7 @@ enum MascotMood: String, CaseIterable, Equatable, Sendable {
     case happy
     /// Both fists up: an exuberant turn back.
     case cheer
-    /// Chin up, thumb up, gold light: turning back when it was hard.
+    /// Chin up, thumb up, gold light: noticing a habit.
     case proud
 
     // Access and bad news
@@ -79,7 +79,7 @@ enum MascotMood: String, CaseIterable, Equatable, Sendable {
         case .annoyed: "The heads-up before the pause."
         case .happy: "Turning back."
         case .cheer: "Turning back, with a celebration."
-        case .proud: "Turning back when it was hard."
+        case .proud: "Turning back from a habit."
         case .resting: "“I need it” access has started."
         case .sad: "The heads-up, a third time in an hour."
         }

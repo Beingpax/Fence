@@ -379,7 +379,8 @@ xcodebuild -project Fence.xcodeproj -scheme Fence -configuration Debug -destinat
 6. **Locks.** Each of duration, until-time, random-string and restart. Check that the
    switch, the editor and Delete all refuse while locked.
 7. **I need it.** Take 2 minutes of access, confirm only that site opens, and that the
-   pause comes back when the time is up.
+   pause comes back when the time is up. Stay on the page: the heads-up should say "Time's up
+   on …", never "Back on …".
 8. **Quit protection.** Cmd+Q with a locked block should explain itself. `kill -15` should
    be ignored; `kill -9` is expected to win.
 9. **Watchdog.** With a lock engaged, `pkill -f 'Fence Dev.app/Contents/MacOS/Fence Dev$'`. It
@@ -512,8 +513,7 @@ Rules that are easy to get wrong, and are covered by the tests:
     and raised hands. Each mood brings its face, hand pose (grip, wave, fists, thumb, chin,
     tapping) and effects (?, sweat, a tear, steam, sparkles, zzz). **The mood follows the message, not the card type:** drift hints go
     curious, then cheeky, then worried as the same drift repeats within half an hour;
-    rewards are happy, cheer or proud by the line (`PauseCopy.mood(for:)`: harder-set
-    lines and lines about strength are proud, exuberant ones cheer); access starting is
+    rewards are happy, cheer or proud, set with each line in `PauseCopy`; access starting is
     resting; something that didn't work, or "close the tab manually", is worried.
     Onboarding's welcome waves hello, the empty Blocks page is thinking, the Dashboard is
     idle (hello with no blocks, curious when a permission is missing). The heads-up card
@@ -522,7 +522,7 @@ Rules that are easy to get wrong, and are covered by the tests:
     gallery" (`UI/MascotGallery.swift`, a sheet) shows every place the mascot appears with
     its real words and mood, side by side. The gallery draws nudges with
     `NudgeCardPreview`, which shares `NudgeMessage` with the live card, and in-app cards
-    with `MascotCard`; reward examples come from `PauseCopy` through `PauseCopy.mood(for:)`.
+    with `MascotCard`; reward examples come from `PauseCopy`.
     Its other example texts are copies: update them when that copy changes.
   - **It peeks over the card and holds its edge.** The view draws twice: `.body` behind the
     card, clipped at the card's top edge so it can rise from behind glass without showing
@@ -782,7 +782,7 @@ relitigate them without asking:
   seeing what's new and avoiding a task. Only habit says "Just": "Just checking", "Just
   waiting", "Just a break" and "Putting it off" were tried the same day and rejected as
   repetitive or unclear. Keep it to six, no extra options or categories. Every
-  answer's screen and its turning-back lines (`PauseCopy.turnedBackBecause`) must be about
+  answer's screen and its turning-back lines (`PauseCopy.turnedBack`) must be about
   that answer alone. Old journal rows with the retired values read back with no answer.
 - **Every answer leads to Close, except one.** Each answer's screen names what would serve
   it better than the feed (habit: pick up where you were; what's new: pick a time to look;
@@ -797,17 +797,23 @@ relitigate them without asking:
   continuously draining bar as the pause. Closing the target during the wait cancels it.
   When access begins, it temporarily allows the matched rule (`AppModel.allow`, keyed by
   `reachKey`). When access expires, Fence reads the screen again and restores the pause
-  if the current context is still blocked.
-- **Never the same words twice in a row.** `PauseCopy` holds 64 pause headlines (by
-  visit), 15 heads-up headlines and about 150 turning-back lines, dealt by `CopyDeck` so
-  nothing repeats until the rest of its set has been seen. **Rewritten in full on
-  26 Nov 2026** at the user's request; the rules are at the top of `PauseCopy.swift` (true to
-  the moment, nothing made up, no scores or streaks, nothing assumes work, fits the card).
-  Each turning-back line carries its own mascot mood (`PauseCopy.Reward`). Which set: after
-  "I need it", `changedMind`; a repeat reach within the hour, `turnedBackAgain`; otherwise
-  half the time the named feeling's set, half the general `turnedBack`; during the heads-up,
-  `turnedBackEarly` (which says "moved on", since they may only have switched away). The
-  user asked for many lines; add rather than trim, in that voice.
+  if the current context is still blocked. Someone who stayed gets their own words, since
+  they never left (24 Dec 2026): "Time's up on x.com." with the idle mascot
+  (`warningAfterAccess`), then `afterAccess` at the pause, or `turnedBackAfterAccess` if they
+  leave in time. `accessEnded` marks the moment; a heads-up within 5 s of it counts.
+- **Few lines, plainly said** (24 Dec 2026, the user's call, replacing about 225 lines they
+  found corny). `PauseCopy` holds a handful of lines per moment, dealt by `CopyDeck` so
+  nothing repeats until its set has been seen. The test for any line: would a friend say it
+  across a desk? The user approved the set and asked for one or two more in each the same
+  day (69 lines now); each answer keeps its single screen. No slogans, wordplay, metaphors or pep talk ("All you. I only had to mention
+  it." is the example the user gave of what not to write). If a line doesn't fit, delete it
+  rather than reword it; a new one must pass the same test and not be a near-copy of another. The rules are at the top of
+  `PauseCopy.swift`. **Praise is always about the answer picked** (`turnedBack[reason]`), first
+  time or fifth: general lines and "that was harder" lines are gone. Leaving during the
+  heads-up uses `turnedBackEarly`. Opening lines never guess the answer or
+  ask a question that competes with "What brought you here?". A blocked thing isn't always a
+  feed, and an always-on block never switches off, so lines don't assume either. Each line carries
+  its mascot mood (`PauseCopy.Reward`).
 - **Reward turning back, immediately.** The mascot's happy face, a sparkle burst and the `reward` chime. This is the step that
   builds the habit; before it, turning back got nothing.
 - **One version, every time.** The ladder (10, 20, 30 s waits and a deeper chime from the

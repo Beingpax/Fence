@@ -323,20 +323,20 @@ struct PauseView: View {
     private func suggestion(for reason: UrgeReason) -> (title: String, body: String) {
         switch reason {
         case .habit:
-            ("That was the habit, not you.",
-             "Your fingers knew the way before you’d decided anything. Close it and pick up where you were a moment ago.")
+            ("That was automatic.",
+             "You opened it before you’d really decided to. Close it and pick up where you were.")
         case .checking:
-            ("It’ll keep.",
-             "Anything that matters will still be there later. Pick a time to check, and look at it all then.")
+            ("It can wait.",
+             "Anything important will still be there later. Pick a time to check, and see it all at once.")
         case .waiting:
-            ("The wait is shorter than the feed.",
-             "Whatever you’re waiting on will finish long before a feed lets you go. Stretch, get some water, or plan the next step.")
+            ("It won’t be just a minute.",
+             "It’s easy to stay longer than you meant. Stretch, get some water, or plan what’s next.")
         case .rest:
             ("Then make it a real one.",
-             "A feed isn’t rest, it’s more to take in. Stand up, look out a window or get some water, then come back.")
+             "More screen time isn’t much of a rest. Get up, look out a window or get some water.")
         case .avoiding:
-            ("Make it smaller.",
-             "Find the smallest next step, one you could do in two minutes, and start with just that.")
+            ("Start with something small.",
+             "Find one step you could do in two minutes, and do only that.")
         case .needed:
             ("Say what you need it for.",
              "Access starts after a \(AccessPlan.waitSeconds)-second wait. Changed your mind? Close it.")

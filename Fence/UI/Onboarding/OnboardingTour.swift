@@ -309,7 +309,7 @@ struct OnboardingTour: View {
         switch event {
         case .close(let reason, _):
             withAnimation(.easeInOut(duration: 0.4)) { scene = .closedAfterPause }
-            cheer(PauseCopy.reward(for: reason, visit: 1))
+            cheer(PauseCopy.reward(for: reason))
         case .takeBreak(let minutes, let note):
             withAnimation(.easeInOut(duration: 0.4)) { scene = .access(minutes: minutes) }
             card = NudgeContent(
