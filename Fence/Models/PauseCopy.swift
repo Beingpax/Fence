@@ -147,7 +147,6 @@ enum PauseCopy {
             ("Enjoy the quiet minute.", "You don’t have to fill it.", .happy),
             ("Stand up for a bit.", "You’ve probably been sitting a while.", .happy),
             ("Got a few minutes?", "Do one small thing you’ve been putting off.", .happy),
-            ("It’s fine to be bored.", "It usually passes in a minute or two.", .happy),
             ("Check on what you’re waiting for.", "It might be done already.", .happy),
             ("Let your mind wander.", "You might think of something useful.", .happy),
         ],

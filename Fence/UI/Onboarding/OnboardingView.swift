@@ -1207,7 +1207,7 @@ private struct TourScreen: View {
                         MiniNudge(
                             mood: .cheer,
                             headline: "Nicely done.",
-                            detail: "That’s the habit forming.",
+                            detail: "You left on your own.",
                             drains: false,
                             animates: animates,
                             start: start

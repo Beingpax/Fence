@@ -166,7 +166,7 @@ struct OnboardingTour: View {
                 TourGuide(
                     step: 2,
                     title: "\(Mascot.name) taps you on the shoulder",
-                    text: "Before the feed can hook you, \(Mascot.name) lets you know. Nothing is blocked yet: you get ten seconds to leave on your own, because a choice you make yourself is the one that sticks."
+                    text: "Before the feed can hook you, \(Mascot.name) lets you know. Nothing is blocked yet: you get ten seconds to leave on your own."
                 )
             case .cardDismissed:
                 TourGuide(
@@ -181,7 +181,7 @@ struct OnboardingTour: View {
                 TourGuide(
                     step: 4,
                     title: "\(Mascot.name) is cheering",
-                    text: "Turning back gets celebrated, right away. A reward in the moment is what turns one good choice into a habit."
+                    text: "Turning back gets celebrated, right away."
                 ) {
                     HStack(spacing: 8) {
                         if !sawPause {
@@ -199,8 +199,8 @@ struct OnboardingTour: View {
                     text: "Still there after ten seconds? \(Mascot.name) clears the screen for a short pause. Not a punishment: a little room to choose."
                 ) {
                     VStack(alignment: .leading, spacing: 9) {
-                        PauseStepLine(number: 1, title: "Breathe", why: "Urges rise and fade. One breath is often enough.")
-                        PauseStepLine(number: 2, title: "Name the pull", why: "Habit? Killing time? Avoiding a task? Seeing why loosens its grip.")
+                        PauseStepLine(number: 1, title: "Breathe", why: "One slow breath before you decide.")
+                        PauseStepLine(number: 2, title: "Name the pull", why: "Habit? Killing time? Avoiding a task?")
                         PauseStepLine(number: 3, title: "Close the tab", why: "One click, and it’s your call. Nothing to write.")
                     }
                     .padding(.bottom, 4)

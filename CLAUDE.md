@@ -59,15 +59,17 @@ Owner: Prakash Joshi Pax (`Beingpax`). Branch `main`.
      (`PointerLabel`: "Click or swipe right to dismiss", "Close the tab") and pulses mark
      where to act. Steps: 1 "Reach for a distraction", click Instagram → 2 "Lumi taps you on
      the shoulder" (real card drawing and copy, `NudgeCardPreview`; ten seconds to leave on
-     your own, because a choice you make yourself sticks); dismiss by click or two-finger
+     your own); dismiss by click or two-finger
      swipe (`TrackpadSwipe`) → 3 "Lumi is still counting": close the tab, or "Stay on the
-     page" → 4 "Lumi is cheering" (rewarding the turn builds the habit), or "Lumi steps in":
-     the pause's three asks, each with its why (breathe: urges rise and fade; name the pull:
-     naming a feeling loosens it; turn back: one click, the right choice is the easy one), then the
+     page" → 4 "Lumi is cheering" (turning back gets celebrated), or "Lumi steps in":
+     the pause's three asks, each with one line (breathe: one slow breath before you decide; name the pull:
+     the kinds of answer; close the tab: one click, nothing to write), then the
      **real `PauseView` on today's photo** → 5 what happens for real, the other path, and
      "Finish". Nothing is blocked, closed or journaled. Rejected on the way (26 Nov 2026): a
      real block on example.com, corner tour cards beside a list of stops, a tour whose timer
-     ran by itself, and copy that described a "card that slides in".
+     ran by itself, and copy that described a "card that slides in". **No science claims the
+     evidence doesn't back** (24 Dec 2026, the user's call): lines saying urges fade, naming a
+     feeling loosens it, one reward builds a habit or boredom passes in minutes were removed.
   5. **Make it yours.** Name, the installed apps the chosen lists cover (leaving one out
      removes it from the list itself), and the lock with its settings. The mascot is small
      and peeks over the name card's top-right corner into the header's empty space
@@ -773,7 +775,7 @@ relitigate them without asking:
   Text that changes in place (the hover line) uses `SwapText`: the old
   words fully dissolve before the new ones rise in. A crossfade that showed both at once
   was rejected.
-  Naming the reason weakens the pull. `UrgeReason` lists them as people actually say them
+  `UrgeReason` lists them as people actually say them
   mid-task: **Just habit, Seeing what's new, Killing time** (a build, a download, a
   meeting), **Earned a break, Avoiding a task, I need it** (raw values `habit`, `checking`,
   `waiting`, `rest`, `avoiding`, `needed`). Replaced the mood list (bored, drained, this is
@@ -805,7 +807,7 @@ relitigate them without asking:
   found corny). `PauseCopy` holds a handful of lines per moment, dealt by `CopyDeck` so
   nothing repeats until its set has been seen. The test for any line: would a friend say it
   across a desk? The user approved the set and asked for one or two more in each the same
-  day (69 lines now); each answer keeps its single screen. No slogans, wordplay, metaphors or pep talk ("All you. I only had to mention
+  day (68 lines now); each answer keeps its single screen. No slogans, wordplay, metaphors or pep talk ("All you. I only had to mention
   it." is the example the user gave of what not to write). If a line doesn't fit, delete it
   rather than reword it; a new one must pass the same test and not be a near-copy of another. The rules are at the top of
   `PauseCopy.swift`. **Praise is always about the answer picked** (`turnedBack[reason]`), first
