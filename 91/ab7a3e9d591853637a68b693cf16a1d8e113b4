@@ -1,0 +1,23 @@
+CLAUDE.md
+  s_2b8e24439b0f83::t_273f1eceb89083 62,64-66,70-72,778,810
+Fence/UI/Onboarding/OnboardingTour.swift
+  s_2b8e24439b0f83::t_273f1eceb89083 169,184,202-203
+Fence/UI/Onboarding/OnboardingView.swift
+  s_2b8e24439b0f83::t_273f1eceb89083 1210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "91ab7a3e9d591853637a68b693cf16a1d8e113b4",
+  "prompts": {},
+  "sessions": {
+    "s_2b8e24439b0f83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a378c990-cfc0-4eb1-936a-2d100a5c3430",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
