@@ -1,0 +1,1073 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02B61E51AD34A09A1310C73B /* PicketFence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F9BE054791B88958077DF39 /* PicketFence.swift */; };
+		0E372B535A89454EE5307BEA /* FenceShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A464A7E50E989A37FFB078C /* FenceShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2175CD824540D0C15814BB61 /* Wallpapers in Resources */ = {isa = PBXBuildFile; fileRef = 718918CBCB55289DAE26FB01 /* Wallpapers */; };
+		3DA49F3AC52FADCE2B2E03FD /* TextReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 388CBEF45580F2B461698737 /* TextReveal.swift */; };
+		5468CEF275AAB99800F60CBB /* ConstellationBreath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 026A95167D15C5BCB001A550 /* ConstellationBreath.swift */; };
+		588544C0FED436EB77686F5F /* WebsiteAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EE0614FF3FB6196D362D930 /* WebsiteAddress.swift */; };
+		88ACF3E45F33C23EA7E5A7F1 /* Sounds in Resources */ = {isa = PBXBuildFile; fileRef = 28C7C784C8929C7C7D92F57E /* Sounds */; };
+		89B0516DA8F3F7FD5DAC2332 /* PauseCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4DEA1AEDAF0EBDFD320818 /* PauseCopy.swift */; };
+		8BD7FEAEFEF55AF1C8A85186 /* FenceWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 38AF4DF828A9217F3F663A0C /* FenceWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9E1F8A129BD90F7C72D520AF /* FenceShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 988E4ABEC1020F2747CE5F7D /* FenceShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C78AFC9C3B31804EB0B1F8DF /* MascotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C216324C074ADD6905010E /* MascotView.swift */; };
+		CC9E1AB9AF0427B0C731D927 /* Urge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2FFDA80852B78637E26629 /* Urge.swift */; };
+		F4CB5E5C09AD6727748BB33B /* FenceMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EE08C8A7498FF6F721D647FA /* FenceMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		30A330E8DD87A09E75AC871E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B89044351090EBAA60414E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0A2BD5AEE970BD55B74790B8;
+			remoteInfo = FenceShield;
+		};
+		4C79B32D45A661650AF52EC1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B89044351090EBAA60414E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5D7FDDC334D1EA54A90D19AA;
+			remoteInfo = FenceMonitor;
+		};
+		7F4B210E5D115D1D021002EF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B89044351090EBAA60414E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A711822DD0322FDC7C9B44B;
+			remoteInfo = FenceWidgets;
+		};
+		8FF1CFD2285142FB8EA05D26 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B89044351090EBAA60414E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1FFCE674D03CF9BAC20A56DE;
+			remoteInfo = FenceShieldAction;
+		};
+		9616E17AE026AF7587504650 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B89044351090EBAA60414E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F761FDB218E7BDA23D16932A;
+			remoteInfo = Fence;
+		};
+		BEAFE9F018205CF4DBCB2FBC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2B89044351090EBAA60414E1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F761FDB218E7BDA23D16932A;
+			remoteInfo = Fence;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		2E3131AA0CC3DFC38674B1AE /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				9E1F8A129BD90F7C72D520AF /* FenceShield.appex in Embed Foundation Extensions */,
+				0E372B535A89454EE5307BEA /* FenceShieldAction.appex in Embed Foundation Extensions */,
+				F4CB5E5C09AD6727748BB33B /* FenceMonitor.appex in Embed Foundation Extensions */,
+				8BD7FEAEFEF55AF1C8A85186 /* FenceWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		026A95167D15C5BCB001A550 /* ConstellationBreath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConstellationBreath.swift; path = ../Fence/Enforcement/ConstellationBreath.swift; sourceTree = "<group>"; };
+		1F2FFDA80852B78637E26629 /* Urge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Urge.swift; path = ../Fence/Models/Urge.swift; sourceTree = "<group>"; };
+		1F9BE054791B88958077DF39 /* PicketFence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PicketFence.swift; path = ../App/Design/PicketFence.swift; sourceTree = "<group>"; };
+		28C7C784C8929C7C7D92F57E /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Sounds; path = ../Fence/Resources/Sounds; sourceTree = SOURCE_ROOT; };
+		388CBEF45580F2B461698737 /* TextReveal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TextReveal.swift; path = ../Fence/UI/Design/TextReveal.swift; sourceTree = "<group>"; };
+		38AF4DF828A9217F3F663A0C /* FenceWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FenceWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B94A7AFCE4069C0B73D82F5 /* FenceUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FenceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6B9515C71BB31471E6E866B0 /* FenceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FenceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6C4DEA1AEDAF0EBDFD320818 /* PauseCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PauseCopy.swift; path = ../Fence/Models/PauseCopy.swift; sourceTree = "<group>"; };
+		6EE0614FF3FB6196D362D930 /* WebsiteAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebsiteAddress.swift; path = ../Fence/Models/WebsiteAddress.swift; sourceTree = "<group>"; };
+		718918CBCB55289DAE26FB01 /* Wallpapers */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Wallpapers; path = ../Fence/Resources/Wallpapers; sourceTree = SOURCE_ROOT; };
+		7A464A7E50E989A37FFB078C /* FenceShieldAction.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FenceShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		988E4ABEC1020F2747CE5F7D /* FenceShield.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FenceShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A4C216324C074ADD6905010E /* MascotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MascotView.swift; path = ../Fence/UI/MascotView.swift; sourceTree = "<group>"; };
+		CCD8A16CF69669D3D2382495 /* Fence.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Fence.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EE08C8A7498FF6F721D647FA /* FenceMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FenceMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		0FC29E0D224B81C403775520 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		181245A4D396E1E514B32479 /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		18FB20891F44AF76CB5E002F /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		49080E030E89F5A888EAA9D0 /* ShieldConfiguration */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = ShieldConfiguration;
+			sourceTree = "<group>";
+		};
+		BE7DB0E2523ED7141EDCB8F5 /* Monitor */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Monitor;
+			sourceTree = "<group>";
+		};
+		DEF20510397917AD84292177 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		FB74BE6F7D68D9DF67EC872F /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		FC1CF0AEC1BE20707628DC79 /* ShieldAction */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = ShieldAction;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXGroup section */
+		0684B7206A54319339C51039 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CCD8A16CF69669D3D2382495 /* Fence.app */,
+				EE08C8A7498FF6F721D647FA /* FenceMonitor.appex */,
+				988E4ABEC1020F2747CE5F7D /* FenceShield.appex */,
+				7A464A7E50E989A37FFB078C /* FenceShieldAction.appex */,
+				6B9515C71BB31471E6E866B0 /* FenceTests.xctest */,
+				4B94A7AFCE4069C0B73D82F5 /* FenceUITests.xctest */,
+				38AF4DF828A9217F3F663A0C /* FenceWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		61C17D5174FD2A49B3FF0E95 /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				1F9BE054791B88958077DF39 /* PicketFence.swift */,
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		6E66EF3F9C6202D1B60F0572 /* From the Mac app */ = {
+			isa = PBXGroup;
+			children = (
+				026A95167D15C5BCB001A550 /* ConstellationBreath.swift */,
+				A4C216324C074ADD6905010E /* MascotView.swift */,
+				6C4DEA1AEDAF0EBDFD320818 /* PauseCopy.swift */,
+				28C7C784C8929C7C7D92F57E /* Sounds */,
+				388CBEF45580F2B461698737 /* TextReveal.swift */,
+				1F2FFDA80852B78637E26629 /* Urge.swift */,
+				718918CBCB55289DAE26FB01 /* Wallpapers */,
+				6EE0614FF3FB6196D362D930 /* WebsiteAddress.swift */,
+			);
+			name = "From the Mac app";
+			sourceTree = "<group>";
+		};
+		E2209D0F66F1A3804414AA78 = {
+			isa = PBXGroup;
+			children = (
+				DEF20510397917AD84292177 /* App */,
+				6E66EF3F9C6202D1B60F0572 /* From the Mac app */,
+				BE7DB0E2523ED7141EDCB8F5 /* Monitor */,
+				18FB20891F44AF76CB5E002F /* Shared */,
+				FC1CF0AEC1BE20707628DC79 /* ShieldAction */,
+				49080E030E89F5A888EAA9D0 /* ShieldConfiguration */,
+				0FC29E0D224B81C403775520 /* Tests */,
+				FB74BE6F7D68D9DF67EC872F /* UITests */,
+				61C17D5174FD2A49B3FF0E95 /* Widgets */,
+				181245A4D396E1E514B32479 /* Widgets */,
+				0684B7206A54319339C51039 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0019A22A4BAD9A40BD407E90 /* FenceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 36722A5EF6240D44BFFF7D0D /* Build configuration list for PBXNativeTarget "FenceUITests" */;
+			buildPhases = (
+				E8BCA70952FE88340BF0BD8C /* Sources */,
+				881756ED267B76AFEA082AC5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C30CBD887CE8ACF158A9202D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				FB74BE6F7D68D9DF67EC872F /* UITests */,
+			);
+			name = FenceUITests;
+			packageProductDependencies = (
+			);
+			productName = FenceUITests;
+			productReference = 4B94A7AFCE4069C0B73D82F5 /* FenceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		0A2BD5AEE970BD55B74790B8 /* FenceShield */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AE9196027F74564EED8E7B89 /* Build configuration list for PBXNativeTarget "FenceShield" */;
+			buildPhases = (
+				A9A8C2EA9DF641C40365BE39 /* Sources */,
+				4629E8F33CF1CB0F5CF2024B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				18FB20891F44AF76CB5E002F /* Shared */,
+				49080E030E89F5A888EAA9D0 /* ShieldConfiguration */,
+			);
+			name = FenceShield;
+			packageProductDependencies = (
+			);
+			productName = FenceShield;
+			productReference = 988E4ABEC1020F2747CE5F7D /* FenceShield.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		1A711822DD0322FDC7C9B44B /* FenceWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 05C4203A097B2F1465CB206B /* Build configuration list for PBXNativeTarget "FenceWidgets" */;
+			buildPhases = (
+				A4E0DB285297ADFB0E46490C /* Sources */,
+				A8175809623F96DB3AFD3CDC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				18FB20891F44AF76CB5E002F /* Shared */,
+				181245A4D396E1E514B32479 /* Widgets */,
+			);
+			name = FenceWidgets;
+			packageProductDependencies = (
+			);
+			productName = FenceWidgets;
+			productReference = 38AF4DF828A9217F3F663A0C /* FenceWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		1FFCE674D03CF9BAC20A56DE /* FenceShieldAction */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 39F68995CED80156068384E4 /* Build configuration list for PBXNativeTarget "FenceShieldAction" */;
+			buildPhases = (
+				D00035BE1EB2748DBCEE3ACC /* Sources */,
+				D5D063C5C72CA84CA424F67F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				18FB20891F44AF76CB5E002F /* Shared */,
+				FC1CF0AEC1BE20707628DC79 /* ShieldAction */,
+			);
+			name = FenceShieldAction;
+			packageProductDependencies = (
+			);
+			productName = FenceShieldAction;
+			productReference = 7A464A7E50E989A37FFB078C /* FenceShieldAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		2992FC906455AD9394EAA4CC /* FenceTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A85D6628EF901B313ED8D4B /* Build configuration list for PBXNativeTarget "FenceTests" */;
+			buildPhases = (
+				AD9D5225AD2F2E4A75CE7D25 /* Sources */,
+				1B8F8AA80F1F78B376B6ABBA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				EE2E44EDD4C2D731A525D437 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				0FC29E0D224B81C403775520 /* Tests */,
+			);
+			name = FenceTests;
+			packageProductDependencies = (
+			);
+			productName = FenceTests;
+			productReference = 6B9515C71BB31471E6E866B0 /* FenceTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		5D7FDDC334D1EA54A90D19AA /* FenceMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D59BF3EC3AA33A393CE0917F /* Build configuration list for PBXNativeTarget "FenceMonitor" */;
+			buildPhases = (
+				00BC8F6F8FDF697ED10ED327 /* Sources */,
+				1CCCB2B38847F0D2971673E0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BE7DB0E2523ED7141EDCB8F5 /* Monitor */,
+				18FB20891F44AF76CB5E002F /* Shared */,
+			);
+			name = FenceMonitor;
+			packageProductDependencies = (
+			);
+			productName = FenceMonitor;
+			productReference = EE08C8A7498FF6F721D647FA /* FenceMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F761FDB218E7BDA23D16932A /* Fence */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A04FF0781B3ECD94CD77DD47 /* Build configuration list for PBXNativeTarget "Fence" */;
+			buildPhases = (
+				EE4451211E706D6526990058 /* Sources */,
+				9672CD88D6E3E4DDDC7E889D /* Resources */,
+				2E3131AA0CC3DFC38674B1AE /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B7A6E9AF3872FE623A9EB6F1 /* PBXTargetDependency */,
+				FBE9AAE6ACC3B19015F17309 /* PBXTargetDependency */,
+				3566DEB54660C067FB33080D /* PBXTargetDependency */,
+				2673EC155B92F2BE441DF126 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				DEF20510397917AD84292177 /* App */,
+				18FB20891F44AF76CB5E002F /* Shared */,
+			);
+			name = Fence;
+			packageProductDependencies = (
+			);
+			productName = Fence;
+			productReference = CCD8A16CF69669D3D2382495 /* Fence.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2B89044351090EBAA60414E1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					0019A22A4BAD9A40BD407E90 = {
+						DevelopmentTeam = V6J6A3VWY2;
+						ProvisioningStyle = Automatic;
+						TestTargetID = F761FDB218E7BDA23D16932A;
+					};
+					0A2BD5AEE970BD55B74790B8 = {
+						DevelopmentTeam = V6J6A3VWY2;
+						ProvisioningStyle = Automatic;
+					};
+					1A711822DD0322FDC7C9B44B = {
+						DevelopmentTeam = V6J6A3VWY2;
+						ProvisioningStyle = Automatic;
+					};
+					1FFCE674D03CF9BAC20A56DE = {
+						DevelopmentTeam = V6J6A3VWY2;
+						ProvisioningStyle = Automatic;
+					};
+					2992FC906455AD9394EAA4CC = {
+						DevelopmentTeam = V6J6A3VWY2;
+						ProvisioningStyle = Automatic;
+					};
+					5D7FDDC334D1EA54A90D19AA = {
+						DevelopmentTeam = V6J6A3VWY2;
+						ProvisioningStyle = Automatic;
+					};
+					F761FDB218E7BDA23D16932A = {
+						DevelopmentTeam = V6J6A3VWY2;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = CD7CD83ED07CA2B25032CDBF /* Build configuration list for PBXProject "FenceiOS" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E2209D0F66F1A3804414AA78;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0684B7206A54319339C51039 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F761FDB218E7BDA23D16932A /* Fence */,
+				0A2BD5AEE970BD55B74790B8 /* FenceShield */,
+				1FFCE674D03CF9BAC20A56DE /* FenceShieldAction */,
+				5D7FDDC334D1EA54A90D19AA /* FenceMonitor */,
+				1A711822DD0322FDC7C9B44B /* FenceWidgets */,
+				2992FC906455AD9394EAA4CC /* FenceTests */,
+				0019A22A4BAD9A40BD407E90 /* FenceUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1B8F8AA80F1F78B376B6ABBA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1CCCB2B38847F0D2971673E0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4629E8F33CF1CB0F5CF2024B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		881756ED267B76AFEA082AC5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9672CD88D6E3E4DDDC7E889D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				88ACF3E45F33C23EA7E5A7F1 /* Sounds in Resources */,
+				2175CD824540D0C15814BB61 /* Wallpapers in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8175809623F96DB3AFD3CDC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D5D063C5C72CA84CA424F67F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		00BC8F6F8FDF697ED10ED327 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A4E0DB285297ADFB0E46490C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				02B61E51AD34A09A1310C73B /* PicketFence.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A9A8C2EA9DF641C40365BE39 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD9D5225AD2F2E4A75CE7D25 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00035BE1EB2748DBCEE3ACC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E8BCA70952FE88340BF0BD8C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE4451211E706D6526990058 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5468CEF275AAB99800F60CBB /* ConstellationBreath.swift in Sources */,
+				C78AFC9C3B31804EB0B1F8DF /* MascotView.swift in Sources */,
+				89B0516DA8F3F7FD5DAC2332 /* PauseCopy.swift in Sources */,
+				3DA49F3AC52FADCE2B2E03FD /* TextReveal.swift in Sources */,
+				CC9E1AB9AF0427B0C731D927 /* Urge.swift in Sources */,
+				588544C0FED436EB77686F5F /* WebsiteAddress.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2673EC155B92F2BE441DF126 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1A711822DD0322FDC7C9B44B /* FenceWidgets */;
+			targetProxy = 7F4B210E5D115D1D021002EF /* PBXContainerItemProxy */;
+		};
+		3566DEB54660C067FB33080D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5D7FDDC334D1EA54A90D19AA /* FenceMonitor */;
+			targetProxy = 4C79B32D45A661650AF52EC1 /* PBXContainerItemProxy */;
+		};
+		B7A6E9AF3872FE623A9EB6F1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0A2BD5AEE970BD55B74790B8 /* FenceShield */;
+			targetProxy = 30A330E8DD87A09E75AC871E /* PBXContainerItemProxy */;
+		};
+		C30CBD887CE8ACF158A9202D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F761FDB218E7BDA23D16932A /* Fence */;
+			targetProxy = BEAFE9F018205CF4DBCB2FBC /* PBXContainerItemProxy */;
+		};
+		EE2E44EDD4C2D731A525D437 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F761FDB218E7BDA23D16932A /* Fence */;
+			targetProxy = 9616E17AE026AF7587504650 /* PBXContainerItemProxy */;
+		};
+		FBE9AAE6ACC3B19015F17309 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1FFCE674D03CF9BAC20A56DE /* FenceShieldAction */;
+			targetProxy = 8FF1CFD2285142FB8EA05D26 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		042575FA23AB02308683EBF1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				INFOPLIST_FILE = "Config/ShieldConfiguration-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.shield;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		16EF33E135EAD66C93C640CF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios;
+				PRODUCT_NAME = Fence;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		1797D95D36BD5508E98D19CB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				INFOPLIST_FILE = "Config/ShieldAction-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.shieldaction;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2057D4409776537F60F380EC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Fence.app/Fence";
+			};
+			name = Release;
+		};
+		56E9781A13CB46E46B023CAD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		64B8916D51D9DE09ED76048D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				INFOPLIST_FILE = "Config/Monitor-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.monitor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		68E5CC6F30B4B6F2D8EDBEC0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Fence;
+			};
+			name = Debug;
+		};
+		72086A4C4490CE260A51E213 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Fence.app/Fence";
+			};
+			name = Debug;
+		};
+		79C99E30C53A33DE1E059ABE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = V6J6A3VWY2;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AE53F0CC4949F6AD8985300F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				INFOPLIST_FILE = "Config/ShieldAction-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.shieldaction;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B19DBD18058828444EC5C1A6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = V6J6A3VWY2;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C8C950560C74F2C0ECDF15C3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				INFOPLIST_FILE = "Config/Monitor-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.monitor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		D3006036C8D230F41F3B7528 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				INFOPLIST_FILE = "Config/ShieldConfiguration-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.shield;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		DC34C6FBBF8E7F21B89248D2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Fence;
+			};
+			name = Release;
+		};
+		EC493D009DF8346087E82197 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ScreenTime.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios;
+				PRODUCT_NAME = Fence;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FCEDECC447D94B7B12912374 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fence;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.Fence.ios.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		05C4203A097B2F1465CB206B /* Build configuration list for PBXNativeTarget "FenceWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FCEDECC447D94B7B12912374 /* Debug */,
+				56E9781A13CB46E46B023CAD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		36722A5EF6240D44BFFF7D0D /* Build configuration list for PBXNativeTarget "FenceUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				68E5CC6F30B4B6F2D8EDBEC0 /* Debug */,
+				DC34C6FBBF8E7F21B89248D2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		39F68995CED80156068384E4 /* Build configuration list for PBXNativeTarget "FenceShieldAction" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1797D95D36BD5508E98D19CB /* Debug */,
+				AE53F0CC4949F6AD8985300F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6A85D6628EF901B313ED8D4B /* Build configuration list for PBXNativeTarget "FenceTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				72086A4C4490CE260A51E213 /* Debug */,
+				2057D4409776537F60F380EC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A04FF0781B3ECD94CD77DD47 /* Build configuration list for PBXNativeTarget "Fence" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EC493D009DF8346087E82197 /* Debug */,
+				16EF33E135EAD66C93C640CF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AE9196027F74564EED8E7B89 /* Build configuration list for PBXNativeTarget "FenceShield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				042575FA23AB02308683EBF1 /* Debug */,
+				D3006036C8D230F41F3B7528 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CD7CD83ED07CA2B25032CDBF /* Build configuration list for PBXProject "FenceiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				79C99E30C53A33DE1E059ABE /* Debug */,
+				B19DBD18058828444EC5C1A6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D59BF3EC3AA33A393CE0917F /* Build configuration list for PBXNativeTarget "FenceMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				64B8916D51D9DE09ED76048D /* Debug */,
+				C8C950560C74F2C0ECDF15C3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2B89044351090EBAA60414E1 /* Project object */;
+}

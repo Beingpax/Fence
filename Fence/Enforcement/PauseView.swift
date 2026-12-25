@@ -320,7 +320,7 @@ struct PauseView: View {
 
     /// What would serve that reason better than the feed. Nothing here asks for typing: the
     /// suggestions are for after the tab is closed.
-    private func suggestion(for reason: UrgeReason) -> (title: String, body: String) {
+    private func suggestion(for reason: UrgeReason) -> (title: String, body: String?) {
         switch reason {
         case .habit:
             ("That was automatic.",
@@ -338,8 +338,7 @@ struct PauseView: View {
             ("Start with something small.",
              "Find one step you could do in two minutes, and do only that.")
         case .needed:
-            ("Say what you need it for.",
-             "Access starts after a \(AccessPlan.waitSeconds)-second wait. Changed your mind? Close it.")
+            (reason.prompt, nil)
         }
     }
 
@@ -356,12 +355,14 @@ struct PauseView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .revealOnAppear(delay: 0.15, duration: 0.75)
 
-            Text(text.body)
-                .font(.body)
-                .foregroundStyle(.white.opacity(0.82))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 520)
-                .revealOnAppear(delay: 0.4, duration: 1.2)
+            if let body = text.body {
+                Text(body)
+                    .font(.body)
+                    .foregroundStyle(.white.opacity(0.82))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 520)
+                    .revealOnAppear(delay: 0.4, duration: 1.2)
+            }
 
             if reason == .needed {
                 reflectionField(for: reason)
@@ -375,9 +376,7 @@ struct PauseView: View {
         note.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var wordsLeft: Int {
-        max(0, (chosen?.minimumWords ?? 0) - Reflection.wordCount(note))
-    }
+    private var words: ReasonWords { ReasonWords(note) }
 
     /// Close is offered as soon as any answer is picked, and only then. The access countdown
     /// has no buttons: there's nothing left to decide, only fifteen seconds to wait.
@@ -391,12 +390,7 @@ struct PauseView: View {
     /// What the access is for, in their own words: required for "I need it", the way in.
     private func reflectionField(for reason: UrgeReason) -> some View {
         VStack(spacing: Theme.Space.snug) {
-            Text(reason.prompt)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .fixedSize(horizontal: false, vertical: true)
-
-            TextField("Write at least \(reason.minimumWords) words",
+            TextField("At least \(reason.minimumWords) words",
                       text: $note, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.body)
@@ -414,15 +408,13 @@ struct PauseView: View {
                 .onAppear { noteFocused = true }
                 .accessibilityLabel(reason.prompt)
 
-            Text(wordsLeft == 0 ? "Thank you. Ready when you are."
-                 : "\(wordsLeft) more word\(wordsLeft == 1 ? "" : "s")")
+            Text(words.left == 0 ? "Thank you. Ready when you are." : words.leftLine)
                 .font(.caption.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.8))
                 .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.2), value: wordsLeft)
+                .animation(.easeOut(duration: 0.2), value: words)
         }
-        .padding(.top, Theme.Space.tight)
     }
 
     private var needed: some View {
@@ -441,7 +433,7 @@ struct PauseView: View {
                             .padding(.vertical, Theme.Space.snug + 3)
                     }
                     .buttonStyle(PauseButtonStyle())
-                    .disabled(wordsLeft > 0)
+                    .disabled(words.left > 0)
                 }
             }
         }

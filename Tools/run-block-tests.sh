@@ -7,7 +7,7 @@ OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 swiftc -swift-version 5 -strict-concurrency=complete -o "$OUT/blocktest" \
   Fence/App/AppIdentity.swift \
-  Fence/Models/{Block,BlockStore,WebsiteAddress,ScreenContext,Verdict}.swift \
+  Fence/Models/{Block,BlockStore,WebsiteAddress,ScreenContext,Verdict,Urge}.swift \
   Fence/Enforcement/{FenceInstallation,GuardState,ProcessLease}.swift \
   Fence/Intelligence/{BlockEvaluator,WebsiteCategoryCatalog,WebRuleInput}.swift \
   Tools/BlockLogicTests/main.swift

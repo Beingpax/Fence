@@ -320,6 +320,18 @@ func checkListWords() {
 }
 checkListWords()
 
+@MainActor
+func checkReasonWords() {
+    check("four of the same word all count", ReasonWords("work work work work").counted == 4)
+    let filler = ReasonWords(Array(repeating: "work", count: 20).joined(separator: " "))
+    check("one word twenty times counts four", filler.counted == 4 && filler.left == 16 && filler.hasTooManyRepeats)
+    check("case and punctuation don't make a new word", ReasonWords("Work work, WORK. work! (work)").counted == 4)
+    check("punctuation alone isn't a word", ReasonWords("-- ... !!").counted == 0)
+    let honest = (1...16).map { "word\($0)" }.joined(separator: " ")
+    check("an extra repeat doesn't spoil enough real words", ReasonWords("the the the the the " + honest).left == 0)
+}
+checkReasonWords()
+
 print("")
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILURE(S)")
 exit(failures == 0 ? 0 : 1)

@@ -104,7 +104,7 @@ final class PauseWallpaper {
     /// Decodes the photo once, no larger than the biggest display needs (about 15 MB at full
     /// size; less on a smaller display).
     ///
-    /// The photos are generated and were upscaled to 4K, so they carry no real detail past
+    /// The photos were upscaled to 4K, so they carry no real detail past
     /// 2560 px: shrinking to 2560 and back scored 49–51 dB. They ship as 2560×1440 JPEG XL
     /// (`cjxl -d 1.0 -e 9`, SSIMULACRA2 ≥ 85.8), about 380 KB each. At equal perceptual
     /// quality JPEG XL came out about half the size of JPEG and 15–20% under AVIF, and

@@ -2,10 +2,10 @@
 
 ## Pause wallpapers
 
-The wallpapers in `Fence/Resources/Wallpapers` were generated for Fence. Acacia Plain,
-Red Dune and Snowy Ridge used provided landscape references. Green Hills was generated
-from a written brief. Each landscape has five matching lighting variants. The pause
-rotates landscapes by local calendar day and chooses the lighting by local time.
+The wallpapers in `Fence/Resources/Wallpapers` were made for Fence. Acacia Plain, Red Dune
+and Snowy Ridge used provided landscape references. Each landscape has five matching
+lighting variants. The pause rotates landscapes by local calendar day and chooses the
+lighting by local time.
 
 The nudge character is drawn in code (`Fence/UI/MascotView.swift`).
 

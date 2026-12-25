@@ -47,8 +47,8 @@ enum UrgeReason: String, CaseIterable, Identifiable, Sendable {
     /// optional field, before that).
     var minimumWords: Int { self == .needed ? 20 : 0 }
 
-    /// Asked above the field after "I need it": what the access is for.
-    var prompt: String { "What exactly do you need there, why can’t it wait, and how long will it take?" }
+    /// Asked above the field after "I need it".
+    var prompt: String { "What do you need it for?" }
 
     var symbol: String {
         switch self {
@@ -71,5 +71,32 @@ enum UrgeReason: String, CaseIterable, Identifiable, Sendable {
         case .avoiding: "Avoiding a task"
         case .needed: "Needed it"
         }
+    }
+}
+
+/// The words written for "I need it".
+struct ReasonWords: Equatable, Sendable {
+    /// How many times one word counts.
+    static let maximumRepeats = 4
+
+    private(set) var counted = 0
+    private(set) var hasTooManyRepeats = false
+
+    init(_ text: String) {
+        var uses: [String: Int] = [:]
+        for written in text.split(whereSeparator: { $0.isWhitespace }) {
+            // "Work," and "work" are the same word; dashes alone aren't one.
+            let word = written.filter { $0.isLetter || $0.isNumber }.lowercased()
+            guard !word.isEmpty else { continue }
+            let use = uses[word, default: 0] + 1
+            uses[word] = use
+            if use <= Self.maximumRepeats { counted += 1 } else { hasTooManyRepeats = true }
+        }
+    }
+
+    var left: Int { max(0, UrgeReason.needed.minimumWords - counted) }
+
+    var leftLine: String {
+        "\(hasTooManyRepeats ? "Too many repeats. " : "")\(left) more word\(left == 1 ? "" : "s")"
     }
 }

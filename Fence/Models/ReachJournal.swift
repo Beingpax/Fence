@@ -339,8 +339,7 @@ final class ReachJournal: @unchecked Sendable {
     }
 }
 
-/// The written reason "I need it" asks for (`UrgeReason.minimumWords`). A feeling's screen has
-/// nothing to write, so those rows carry no words.
+/// How many words the journal records; `ReasonWords` decides if they're enough.
 enum Reflection {
     /// Words with at least one letter or digit, so a run of spaces or dashes doesn't count.
     static func wordCount(_ text: String) -> Int {
