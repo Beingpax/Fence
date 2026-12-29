@@ -339,7 +339,7 @@ struct OnboardingView: View {
 
     // MARK: Actions
 
-    private var picked: String { pickedCount ?? (block.blocksOnlySites ? "None yet, so apps stay open" : "Choose apps and categories") }
+    private var picked: String { pickedCount ?? (block.blocksOnlySites ? "None yet" : "Choose apps and categories") }
 
     private func chosenAll() {
         guard addSite(), !block.isEmpty, block.tooMuch == nil else { return Haptics.shared.refuse() }

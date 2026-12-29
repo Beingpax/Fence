@@ -172,14 +172,14 @@ struct BlockEditor: View {
             .disabled(isLocked)
             .listRowSeparator(.hidden)
             if !draft.selection.categoryTokens.isEmpty || !draft.selection.applicationTokens.isEmpty || !draft.selection.webDomainTokens.isEmpty {
-                SelectionList(selection: draft.selection, onlyApps: draft.mode == .allowOnly)
+                SelectionList(selection: $draft.selection, onlyApps: draft.mode == .allowOnly, locked: isLocked ? original.selection : nil)
             }
             Button(draft.mode == .block ? "Choose apps and categories" : "Choose what stays open", systemImage: "plus.circle.fill") { picking = true }
                 .fontWeight(.medium)
                 .disabled(!model.isAuthorized || (isLocked && draft.mode == .allowOnly))
             if let tooMuch = draft.tooManyPicked { Text(tooMuch).font(.footnote).foregroundStyle(.red).listRowSeparator(.hidden) }
         } header: { Text("Apps") } footer: {
-            if draft.blocksOnlySites { Text("Blocking a website leaves its app open.") }
+            if draft.blocksOnlySites { Text("A website’s app can stay open. Add the app too.") }
         }
     }
 
@@ -195,9 +195,10 @@ struct BlockEditor: View {
     private var sites: some View {
         Section {
             ForEach(draft.sites, id: \.self) { site in
-                Label(site, systemImage: "globe").deleteDisabled(isLocked && original.sites.contains(site))
+                RemovableRow(canRemove: !isLocked || !original.sites.contains(site), name: site) { draft.sites.removeAll { $0 == site } } label: {
+                    Label(site, systemImage: "globe")
+                }
             }
-            .onDelete { draft.sites.remove(atOffsets: $0) }
             SiteField(entry: $entry, add: addSite).id(Self.siteField)
         } header: { Text(draft.mode == .allowOnly ? "Websites to block" : "Websites") } footer: {
             if let tooMany = draft.tooManySites { Text(tooMany).foregroundStyle(.red) }
@@ -354,13 +355,54 @@ extension TimeOfDay {
 }
 
 private struct SelectionList: View {
-    let selection: FamilyActivitySelection
+    @Binding var selection: FamilyActivitySelection
     let onlyApps: Bool
+    /// What a lock holds. Nil when nothing does.
+    let locked: FamilyActivitySelection?
 
     var body: some View {
-        if !onlyApps { ForEach(Array(selection.categoryTokens), id: \.self) { Label($0) } }
-        ForEach(Array(selection.applicationTokens), id: \.self) { Label($0) }
-        if !onlyApps { ForEach(Array(selection.webDomainTokens), id: \.self) { Label($0) } }
+        if !onlyApps { rows(\.categoryTokens) { Label($0) } }
+        rows(\.applicationTokens) { Label($0) }
+        if !onlyApps { rows(\.webDomainTokens) { Label($0) } }
+    }
+
+    private func rows<Token: Hashable>(_ tokens: WritableKeyPath<FamilyActivitySelection, Set<Token>>, label: @escaping (Token) -> some View) -> some View {
+        ForEach(Array(selection[keyPath: tokens]), id: \.self) { token in
+            RemovableRow(canRemove: canRemove(token, from: tokens)) {
+                selection[keyPath: tokens].remove(token)
+                // Left in, its category would tick the app again in Apple's picker.
+                if onlyApps { selection.categoryTokens = [] }
+            } label: { label(token) }
+        }
+    }
+
+    private func canRemove<Token: Hashable>(_ token: Token, from tokens: KeyPath<FamilyActivitySelection, Set<Token>>) -> Bool {
+        guard let locked else { return true }
+        return !onlyApps && !locked[keyPath: tokens].contains(token)
+    }
+}
+
+private struct RemovableRow<Content: View>: View {
+    let canRemove: Bool
+    var name: String?
+    let remove: () -> Void
+    @ViewBuilder let label: Content
+
+    var body: some View {
+        HStack {
+            label.frame(maxWidth: .infinity, alignment: .leading)
+            if canRemove {
+                Button { withAnimation(.smooth(duration: 0.3), remove) } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.tertiary).frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel(name.map { "Remove \($0)" } ?? "Remove")
+                .padding(.vertical, -8).padding(.trailing, -12)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if canRemove { Button("Remove", systemImage: "trash", role: .destructive, action: remove) }
+        }
     }
 }
 

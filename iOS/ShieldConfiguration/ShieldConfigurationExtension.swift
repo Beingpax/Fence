@@ -31,9 +31,10 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             icon: UIImage(named: "Shield\(MascotCharacter.current.filePrefix)\(visits >= 2 && !afterAccess ? "Again" : "")"),
             title: .init(text: copy.title, color: .white),
             subtitle: .init(text: copy.subtitle, color: UIColor.white.withAlphaComponent(0.72)),
-            primaryButtonLabel: .init(text: "Close", color: UIColor(red: 0.07, green: 0.09, blue: 0.14, alpha: 1)),
-            primaryButtonBackgroundColor: .white,
-            secondaryButtonLabel: .init(text: "I want to open it", color: UIColor.white.withAlphaComponent(0.8))
+            // iOS 26 and later draw this label white whatever colour is asked for, so the button can't be white.
+            primaryButtonLabel: .init(text: "Close", color: .white),
+            primaryButtonBackgroundColor: UIColor(red: 0x30 / 255, green: 0x43 / 255, blue: 1, alpha: 1),
+            secondaryButtonLabel: .init(text: "I want to open it", color: .white)
         )
     }
 }

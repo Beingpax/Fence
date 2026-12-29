@@ -94,7 +94,10 @@ They let go by themselves when nothing is locked.
   picked through Apple's picker do get the shield.
 - 50 single apps at once. Whole categories have no limit.
 - Both 50s are for all blocks together. When there's more, locked blocks come first and Today says so.
-- Blocking a website leaves its app open, and iOS won't let Fence choose apps for you. Add both.
+- Blocking a website doesn't reliably block its app, and iOS won't let Fence choose apps for you. Add both.
+- A website can take related apps down with it: `m.facebook.com` was seen blocking Messenger, with Apple's
+  "Restricted" page instead of Fence's shield. Other blockers report the same, and none has a fix.
+- iOS 26 and later draw the shield's main button label white, whatever colour Fence asks for.
 - Schedules shorter than 15 minutes aren't possible.
 - No "Until restart" lock: iOS gives apps no approved way to notice a restart.
 

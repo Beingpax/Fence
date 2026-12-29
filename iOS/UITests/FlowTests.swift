@@ -85,7 +85,7 @@ final class FlowTests: XCTestCase {
         let site = app.textFields["Add a site, like youtube.com"]
         site.tap()
         site.typeText("instagram.com\n")
-        see(text("None yet, so apps stay open"))
+        see(text("None yet"))
         site.tap()
         site.typeText("example.com, tiktok.com")
         sleep(1)
@@ -324,7 +324,7 @@ final class FlowTests: XCTestCase {
         let site = app.textFields["Add a site, like youtube.com"]
         site.tap()
         site.typeText("instagram.com\n")
-        see(text("Blocking a website leaves its app open"))
+        see(text("A website’s app can stay open"))
         sleep(1)
         picture("editor-apps")
         app.buttons["Next"].tap()
