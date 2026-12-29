@@ -8,34 +8,80 @@ struct BlockSummary: Equatable {
     var besideLock: String { text.hasPrefix("Locked until ") ? "Until \(text.dropFirst("Locked until ".count))" : text }
 }
 
-extension FenceBlock {
-    func hindrance(hasAccess: Bool, seesPlaces: Bool) -> String? {
-        guard isOn, !isEmpty else { return nil }
-        if !hasAccess { return "Waiting for Screen Time access" }
-        return schedule.place != nil && !seesPlaces ? "Can’t see where you are" : nil
-    }
-
-    func summary(at date: Date, hasAccess: Bool = true, seesPlaces: Bool = true) -> BlockSummary {
-        if let hindrance = hindrance(hasAccess: hasAccess, seesPlaces: seesPlaces) {
-            if hasAccess, lock.method == .place { return BlockSummary(text: "Locked until Fence can see where you are", kind: .locked) }
-            return BlockSummary(text: hindrance, kind: .stuck)
+extension FenceState {
+    func summary(_ block: FenceBlock, at date: Date, hasAccess: Bool = true, seesPlaces: Bool = true) -> BlockSummary {
+        if block.isOn, !block.isEmpty, !hasAccess { return BlockSummary(text: "Waiting for Screen Time access", kind: .stuck) }
+        let isBlind = block.isOn && !block.isEmpty && block.schedule.place != nil && !seesPlaces
+        if let hold = hold(on: block, at: date) {
+            let text = switch hold.end {
+            case .leaving where isBlind: "Locked until Fence can see where you are"
+            case .leaving(let place): "Locked until you leave \(place.title)"
+            case .at(let end): "Locked until \(FenceBlock.clock(end, from: date))"
+            case .later: "Locked"
+            case nil: "Locked with a code"
+            }
+            return BlockSummary(text: text, kind: .locked)
         }
-        if let lock = lockStatus(at: date) { return BlockSummary(text: lock, kind: .locked) }
-        return BlockSummary(text: status(at: date), kind: isActive(at: date) ? .on : .off)
+        let isOn = block.isActive(at: date)
+        if isBlind, isOn, block.currentStretch(at: date) == nil { return BlockSummary(text: "On until Fence can see where you are", kind: .on) }
+        return BlockSummary(text: block.status(at: date), kind: isOn ? .on : .off)
     }
 
-    var blocksOnlySites: Bool { mode == .block && !sites.isEmpty && selection.applicationTokens.isEmpty && selection.categoryTokens.isEmpty }
+    func protectionWords(at date: Date, seesPlaces: Bool = true) -> (title: String, line: String) {
+        if hold(at: date) != nil { return ("Locked", heldUntil(at: date, seesPlaces: seesPlaces)) }
+        if let end = lock.opensUntil, lock.isOpen(at: date), shut.hold(at: end) != nil { return ("Unlocked", "It locks again at \(FenceBlock.clock(end, from: date)).") }
+        let line = switch lock.when {
+        case .withBlocks: "Locks when a block starts."
+        case .schedule: lock.windows.nextOpening(after: date).map { "Locks \(FenceBlock.clockAt($0, from: date))." } ?? "Locks on a schedule."
+        case .byHand: "Lock it when you’re ready."
+        case .always: "Lock it to start."
+        }
+        return ("Not locked", line)
+    }
+
+    func heldUntil(at date: Date, seesPlaces: Bool = true) -> String {
+        if let end = lockedUntil(at: date) { return "Until \(FenceBlock.clock(end, from: date))." }
+        switch hold(at: date)?.end {
+        case .leaving: return seesPlaces ? "Until you leave." : "Until Fence can see where you are."
+        case nil: return "Until you type the code."
+        case .at, .later: return "Until nothing is locked."
+        }
+    }
 }
 
 extension FenceState {
-    func heldUntil(at date: Date, seesPlaces: Bool = true) -> String {
-        let locked = blocks.filter { $0.isLocked(at: date) }
-        if let end = lockedUntil(at: date) { return "Until \(FenceBlock.clock(end, from: date))." }
-        if locked.allSatisfy({ !$0.lock.isTimeLocked(at: date) && $0.lock.method == .typing }) { return "Until you type the code." }
-        if locked.allSatisfy({ !$0.lock.isTimeLocked(at: date) && $0.lock.method == .place }) {
-            return seesPlaces ? "Until you leave." : "Until Fence can see where you are."
+    /// When what the widget says could change.
+    func moments(from now: Date, to horizon: Date) -> [Date] {
+        var moments: Set<Date> = [now]
+        func add(_ dates: Date?...) { moments.formUnion(dates.compactMap { $0 }.filter { $0 >= now && $0 < horizon }) }
+        add(lock.engagedUntil, lock.opensUntil)
+        if lock.when == .schedule {
+            let next = lock.windows.nextOpening(after: now)
+            add(lock.windows.stretch(at: now)?.end, next, next.flatMap { lock.windows.stretch(at: $0)?.end })
         }
-        return "Until nothing is locked."
+        for block in blocks {
+            let next = block.nextStart(after: now)
+            add(block.runEndsAt, block.retiredLock?.engagedUntil, block.currentStretch(at: now)?.end, next, next.flatMap { block.currentStretch(at: $0)?.end })
+        }
+        return moments.sorted()
+    }
+}
+
+extension FenceBlock {
+    var blocksOnlySites: Bool { mode == .block && !sites.isEmpty && selection.applicationTokens.isEmpty && selection.categoryTokens.isEmpty }
+
+    /// "at 9:00", but "tomorrow 9:00".
+    static func clockAt(_ date: Date, from now: Date) -> String {
+        let words = clock(date, from: now)
+        return Calendar.current.isDate(date, inSameDayAs: now) ? "at \(words)" : words
+    }
+
+    /// Follows "It locks": "at 9:00", "when you get to Work", "at Work from 9:00" or "at 9:00 or at Work".
+    func locksWhen(from date: Date) -> String? {
+        guard isOn, !isActive(at: date) else { return nil }
+        guard let place = schedule.place else { return schedule.nextOpening(after: date).map { Self.clockAt($0, from: date) } }
+        guard let time = schedule.nextOpening(after: date), !(schedule.match == .both && schedule.isOpen(at: date)) else { return "when you get to \(place.title)" }
+        return schedule.match == .both ? "at \(place.title) from \(Self.clock(time, from: date))" : "\(Self.clockAt(time, from: date)) or at \(place.title)"
     }
 }
 
@@ -54,7 +100,7 @@ struct StatusWords: Equatable {
         isLocked = state.isLocked(at: date)
         guard isUp else {
             let next = state.blocks.compactMap { block in block.nextStart(after: date).map { (block.name, $0) } }.min { $0.1 < $1.1 }
-            (title, detail, symbol) = ("All quiet", next.map { "\($0.0), \(FenceBlock.clock($0.1, from: date))" } ?? "Nothing blocked", "lock.open")
+            (title, detail, symbol) = ("All quiet", next.map { "\($0.0), \(FenceBlock.clock($0.1, from: date))" } ?? "Nothing blocked", isLocked ? "lock.fill" : "lock.open")
             return
         }
         title = active.count == 1 ? active[0].name : "\(active.count) blocks"

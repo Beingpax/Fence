@@ -187,11 +187,16 @@ class EnforcementLifecycleTests(unittest.TestCase):
         self.assertEqual(self.probe("game", expected="app:test.fence.game")["pid"], replacement)
         self.assertEqual(self.probe("browser", "/inbox", expected="allow")["pid"], replacement)
 
+    def saved_blocks(self):
+        # The line above the JSON is the seal. An unsealed edit is taken while nothing is locked.
+        text = (self.root / "blocks.json").read_text()
+        return json.loads(text.partition("\n")[2] if text.startswith("fence-seal ") else text)
+
     def update_rule(self, **changes):
         rules = self.root / "blocks.json"
         with (self.root / "blocks.json.lock").open("r+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            entries = json.loads(rules.read_text())
+            entries = self.saved_blocks()
             entries[0].update(changes)
             temp = self.root / "settings.tmp"
             temp.write_text(json.dumps(entries))
@@ -267,7 +272,8 @@ class EnforcementLifecycleTests(unittest.TestCase):
     def test_running_agent_finishes_unlocked_timer_after_fixture_app_is_removed(self):
         self.stop_dashboard()
         # Foundation's default JSON date is seconds since 2001-01-01 UTC.
-        deadline = time.time() + 8
+        # Long enough for the ten-second heads-up before the pause.
+        deadline = time.time() + 20
         self.update_rule(schedule={"manual": {}}, manualRunEndsAt=deadline - 978307200)
         app = self.root / "FenceLifecycle.app"
         shutil.rmtree(app)
@@ -275,7 +281,7 @@ class EnforcementLifecycleTests(unittest.TestCase):
         self.probe("browser", "/feed", expected="path:fixture.invalid/feed", expected_pid=self.initial_pid)
         self.assertLess(time.time(), deadline)
 
-        self.wait_for(lambda: not json.loads((self.root / "blocks.json").read_text())[0]["isEnabled"],
+        self.wait_for(lambda: not self.saved_blocks()[0]["isEnabled"],
                       "agent to finish the timer without its app bundle")
         self.assertGreaterEqual(time.time(), deadline)
         self.wait_for(self.monitor_is_idle, "monitor to stop at expiry")

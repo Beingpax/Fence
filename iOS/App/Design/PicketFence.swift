@@ -25,6 +25,10 @@ struct PicketFence: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let buried: CGFloat = 40
+    private static let rails: [CGFloat] = [0.36, 0.72]
+
+    /// From the tips of the pickets down to the upper rail.
+    static func railDepth(height: CGFloat, picketWidth: CGFloat = 34) -> CGFloat { height * rails[0] - picketWidth * 0.22 }
 
     private var pitch: CGFloat { picketWidth * 1.387 }
 
@@ -33,7 +37,7 @@ struct PicketFence: View {
             let half = Int((space.size.width / 2 / pitch).rounded(.up))
             let sunk = isUp ? 0 : height - restingHeight
             ZStack(alignment: .bottom) {
-                ForEach([0.36, 0.72], id: \.self) { at in
+                ForEach(Self.rails, id: \.self) { at in
                     Rectangle()
                         .fill(light.opacity(0.62))
                         .frame(height: picketWidth * 0.44)

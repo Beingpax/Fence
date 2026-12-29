@@ -6,6 +6,8 @@ Fence is a local app and website blocker for Apple Silicon Macs running macOS 26
 
 Create a block from **Blocks → New block**, then add websites, paths or apps. Choose **Always**, **Schedule**, or **None**. For **None**, right-click the block in the menu bar to start a timed run.
 
+If the block has a lock, switching it on first shows how long it will hold. Slide to lock it, or close it to leave the block off.
+
 Save applies the edits in the block inspector. On any block, choose “I need it” on the pause, write at least 20 words about why (the same word counts four times at most), and pick 2 or 5 minutes of access. Your choice starts a 15-second countdown. When it ends, you get the full 2 or 5 minutes on the matched site, path, or app; the rest of the block stays on. When a blocked site or app comes up, a card gives you ten seconds to close it yourself; closing it then counts as turning back, with no pause. Still open after ten seconds, the screen pauses. Every pause is the same: one five-second breath, then “What brought you here?”: Just habit, Seeing what’s new, Killing time, Earned a break, Avoiding a task, or I need it. Pick an answer and press Close: the tab closes or the app quits. Only “I need it” asks you to write. Every pause and its words are kept on the Journal page.
 
 Active website, path and app rules trigger the full-screen pause. Optional drift hints use keywords in the foreground window title.
@@ -40,6 +42,8 @@ To require administrator credentials for ordinary removal, build the installer f
 The package installs a root-owned `/Applications/Fence.app`. With the default Applications folder permissions, a standard account needs administrator authorization to move or replace that copy, including during unlocked blocks. This protection applies whenever the package is installed. Administrators retain the ability to uninstall it. A copy launched from Downloads or a development build directory does not gain this protection. The command produces an unsigned installer for local use.
 
 While a block is running or locked, the app and its background agent can put the running copy of Fence back if it is moved to the Trash. Recovery requires a running process, access to the trashed bundle, and permission to move it back to its original location. An occupied destination, an emptied Trash, or administrator removal can prevent recovery.
+
+Saved blocks and list edits are sealed and kept twice. While something is locked, deleting or editing those files doesn’t end the lock: Fence puts them back. Locks also count real time, so changing the Mac’s clock doesn’t end one, though after a restart Fence has to take the clock at its word. None of this stops someone determined to remove Fence as an administrator.
 
 To remove Fence, open **Settings → Setup → Uninstall Fence**. When no block is running or locked, Fence can turn off its login items, quit, and select the installed app in Finder. Move it to the Trash to finish. Closing the Fence window keeps the app installed and blocking continues. If you cancel removal after Fence quits, reopen it to resume enabled schedules and re-enable Open at Login if desired.
 

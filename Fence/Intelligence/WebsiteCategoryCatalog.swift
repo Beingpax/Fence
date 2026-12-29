@@ -311,7 +311,8 @@ struct PreMadeListEdits: Codable, Equatable, Sendable {
 
 /// The pre-made lists with the user's edits applied, saved to `lists.json` beside the
 /// blocks so they survive restarts. Both processes read it: the dashboard writes, and the
-/// enforcement helper notices a new file within a second.
+/// enforcement helper notices a new file within a second. Like the blocks, it can't be
+/// deleted or edited by hand while a lock uses it (`SealedFile`).
 @MainActor
 @Observable
 final class PreMadeLists {
@@ -338,8 +339,11 @@ final class PreMadeLists {
     @ObservationIgnored private var addedIndex: [String: Set<String>] = [:]
     /// Every list's words with edits applied, ready for page checks.
     @ObservationIgnored private var wordIndex: [String: WordMatcher] = [:]
-    @ObservationIgnored private let fileURL: URL?
-    @ObservationIgnored private var revision: (inode: UInt64, modified: Int)?
+    /// Whether a locked block uses any list. The engine, which knows the blocks, sets it
+    /// before `shared` is first used, so even the first load can't be fooled.
+    static var isHeld: () -> Bool = { false }
+    /// `nil` keeps everything in memory.
+    @ObservationIgnored private var file: SealedFile<[String: PreMadeListEdits]>?
     @ObservationIgnored private var lastCheck = Date.distantPast
     private static let log = Logger(subsystem: AppIdentity.bundleID, category: "PreMadeLists")
 
@@ -348,7 +352,7 @@ final class PreMadeLists {
         catalog: @autoclosure @escaping () -> WebsiteCategoryCatalog = .shared,
         lookup: @escaping (Set<String>) -> WebsiteCategoryCatalog = { WebsiteCategoryCatalog(only: $0) }
     ) {
-        self.fileURL = fileURL
+        file = fileURL.map { SealedFile(url: $0, empty: [:]) }
         makeCatalog = catalog
         makeLookup = lookup
         apply([:])
@@ -548,33 +552,30 @@ final class PreMadeLists {
     }
 
     func restoreDefaults(_ list: PreMadeList) {
-        guard edits[list.rawValue] != nil else { return }
-        var updated = edits
-        updated[list.rawValue] = nil
-        apply(updated)
-        save()
+        commit { $0[list.rawValue] = nil }
     }
 
     private func edit(_ list: PreMadeList, _ change: (inout PreMadeListEdits, Set<String>) -> Void) {
-        reload()
-        var edit = edits[list.rawValue] ?? PreMadeListEdits()
         let bundled = Set(builtInSites(in: list))
-        change(&edit, bundled)
-        guard edits[list.rawValue] != (edit.isEmpty ? nil : edit) else { return }
-        var updated = edits
-        updated[list.rawValue] = edit.isEmpty ? nil : edit
-        apply(updated)
-        save()
+        commit { edits in
+            var edit = edits[list.rawValue] ?? PreMadeListEdits()
+            change(&edit, bundled)
+            edits[list.rawValue] = edit.isEmpty ? nil : edit
+        }
+    }
+
+    /// Builds before 26 Nov 2026 let people search the 18+ list and take sites off it.
+    private static func withoutSealedRemovals(_ edits: [String: PreMadeListEdits]) -> [String: PreMadeListEdits] {
+        var edits = edits
+        for list in PreMadeList.allCases where list.isSealed {
+            edits[list.rawValue]?.removedSites = []
+            edits[list.rawValue]?.removedWords = []
+            if edits[list.rawValue]?.isEmpty == true { edits[list.rawValue] = nil }
+        }
+        return edits
     }
 
     private func apply(_ updated: [String: PreMadeListEdits]) {
-        var updated = updated
-        // Builds before 26 Nov 2026 let people search the 18+ list and take sites off it.
-        for list in PreMadeList.allCases where list.isSealed {
-            updated[list.rawValue]?.removedSites = []
-            updated[list.rawValue]?.removedWords = []
-            if updated[list.rawValue]?.isEmpty == true { updated[list.rawValue] = nil }
-        }
         edits = updated
         addedIndex = updated.compactMapValues { $0.addedSites.isEmpty ? nil : Set($0.addedSites) }
         var words: [String: WordMatcher] = [:]
@@ -611,35 +612,35 @@ final class PreMadeLists {
     }
 
     private func reload() {
-        guard let fileURL else { return }
-        var info = stat()
-        guard stat(fileURL.path, &info) == 0 else {
-            if !edits.isEmpty { apply([:]) }
-            revision = nil
-            return
-        }
-        let stamp = (inode: UInt64(info.st_ino), modified: info.st_mtimespec.tv_sec)
-        guard revision?.inode != stamp.inode || revision?.modified != stamp.modified else { return }
         do {
-            let latest = try JSONDecoder().decode([String: PreMadeListEdits].self, from: Data(contentsOf: fileURL))
-            if latest != edits { apply(latest) }
-            revision = stamp
+            // An empty commit puts back a file that was deleted or changed by hand.
+            if try read() { commit { _ in } }
         } catch {
             Self.log.error("Could not read list edits: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    private func save() {
-        guard let fileURL else { return }
+    /// Takes in the newest save. Returns whether the file has to be written again.
+    private func read() throws -> Bool {
+        guard file != nil else { return false }
+        let held = Self.isHeld()
+        let needsSaving = try file!.reload { _ in !held }
+        let latest = Self.withoutSealedRemovals(file!.value)
+        if latest != edits { apply(latest) }
+        return needsSaving
+    }
+
+    /// Changes the newest save under the file lock, so the two processes can't undo each other.
+    private func commit(_ change: (inout [String: PreMadeListEdits]) -> Void) {
         do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try encoder.encode(edits).write(to: fileURL, options: .atomic)
-            var info = stat()
-            if stat(fileURL.path, &info) == 0 {
-                revision = (inode: UInt64(info.st_ino), modified: info.st_mtimespec.tv_sec)
-            }
+            let lease = try file?.lock()
+            defer { lease?.release() }
+            let needsSaving = try read()
+            var updated = edits
+            change(&updated)
+            guard needsSaving || updated != edits else { return }
+            try file?.save(updated)
+            if updated != edits { apply(updated) }
         } catch {
             Self.log.error("Could not save list edits: \(error.localizedDescription, privacy: .public)")
         }

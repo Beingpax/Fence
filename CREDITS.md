@@ -7,7 +7,10 @@ and Snowy Ridge used provided landscape references. Each landscape has five matc
 lighting variants. The pause rotates landscapes by local calendar day and chooses the
 lighting by local time.
 
-The nudge character is drawn in code (`Fence/UI/MascotView.swift`).
+## Mascots
+
+Lumi and the Sunflower in `Fence/Resources/Mascots` were modelled and rendered in Blender
+for Fence. Both apps use them.
 
 ## Adult domain catalog
 

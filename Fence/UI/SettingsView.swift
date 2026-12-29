@@ -10,11 +10,13 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var showsMascotGallery = false
+    @AppStorage(MascotCharacter.storageKey) private var mascot = MascotCharacter.lumi
 
     var body: some View {
         PageScaffold("Settings") {
             if needsAttention { attention }
             general
+            appearance
             nudges
             previews
             howItWorks
@@ -82,6 +84,19 @@ struct SettingsView: View {
                         set: { model.setLaunchAtLogin($0) }
                     ))
                 }
+            }
+        }
+    }
+
+    private var appearance: some View {
+        SettingsGroup("Appearance") {
+            SettingsRow("Mascot", help: "Who peeks over your nudges and keeps the Dashboard company.") {
+                HStack(spacing: 10) {
+                    ForEach(MascotCharacter.allCases) { character in
+                        MascotChoice(character: character, isSelected: character == mascot) { mascot = character }
+                    }
+                }
+                .padding(.vertical, 5)
             }
         }
     }
@@ -264,6 +279,52 @@ private struct SettingsRow<Trailing: View>: View {
         .padding(.trailing, SettingsMetrics.rowTrailing)
         .padding(.vertical, SettingsMetrics.rowVertical)
         .frame(minHeight: SettingsMetrics.rowMinHeight)
+    }
+}
+
+/// One mascot to pick, looking over the strip with its name.
+private struct MascotChoice: View {
+    let character: MascotCharacter
+    let isSelected: Bool
+    let onPick: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var start = Date()
+
+    private static let pointScale: CGFloat = 0.62
+    private static let strip: CGFloat = 26
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        Button(action: onPick) {
+            let edge = MascotView.cardEdgeOffset(pointScale: Self.pointScale)
+            ZStack(alignment: .top) {
+                Palette.tile
+                figure(.body)
+                Text(character.name)
+                    .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(Palette.ink) : AnyShapeStyle(.secondary))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Self.strip)
+                    .background(Color(nsColor: .controlBackgroundColor))
+                    .padding(.top, edge)
+                figure(.hands)
+            }
+            .frame(width: MascotView.size(pointScale: Self.pointScale).width, height: edge + Self.strip, alignment: .top)
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(isSelected ? Palette.accent : Palette.hairline, lineWidth: isSelected ? 2.5 : 1)
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(character.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func figure(_ layer: MascotView.Layer) -> some View {
+        MascotFigure(mood: .idle, layer: layer, animates: !reduceMotion, start: start,
+                     pointScale: Self.pointScale, character: character)
     }
 }
 

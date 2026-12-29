@@ -32,12 +32,8 @@ struct StatusProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StatusEntry>) -> Void) {
         let state = StatusEntry.saved, now = Date.now, horizon = now.addingTimeInterval(86_400)
-        var moments: Set<Date> = [now]
-        for block in state?.blocks ?? [] {
-            moments.formUnion([block.runEndsAt, block.lock.engagedUntil, block.currentStretch(at: now)?.end, block.nextStart(after: now)].compactMap { $0 })
-            if let start = block.nextStart(after: now), let end = block.currentStretch(at: start)?.end { moments.insert(end) }
-        }
-        let entries = moments.filter { $0 >= now && $0 < horizon }.sorted().prefix(20).map { StatusEntry(date: $0, state: state) }
+        let moments = state?.moments(from: now, to: horizon) ?? [now]
+        let entries = moments.prefix(20).map { StatusEntry(date: $0, state: state) }
         completion(Timeline(entries: entries, policy: .after(entries.count > 1 ? entries[entries.count - 1].date.addingTimeInterval(60) : now.addingTimeInterval(6 * 3600))))
     }
 }

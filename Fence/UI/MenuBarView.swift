@@ -8,6 +8,8 @@ import SwiftUI
 /// permission problems surface only in the main window.
 struct MenuBarView: View {
     @Environment(AppModel.self) private var model
+    /// Takes the popover's place, at the same size, until it's locked or closed.
+    @State private var lockRequest: LockRequest?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.snug) {
@@ -26,11 +28,32 @@ struct MenuBarView: View {
             footer
         }
         .padding(Theme.Space.base)
+        .opacity(lockRequest == nil ? 1 : 0)
+        // One goes before the other comes, so they never show through each other.
+        .animation(.easeOut(duration: 0.12).delay(lockRequest == nil ? 0.1 : 0), value: lockRequest?.id)
+        .disabled(lockRequest != nil)
+        .overlay {
+            if let lockRequest {
+                GeometryReader { space in
+                    LockPane(request: lockRequest, margin: Theme.Space.base, height: space.size.height) {
+                        // Another may have been asked for since this one locked.
+                        if self.lockRequest?.id == lockRequest.id { self.lockRequest = nil }
+                    }
+                }
+                .id(lockRequest.id)
+                .transition(.asymmetric(
+                    insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.1)),
+                    removal: .opacity.animation(.easeOut(duration: 0.12))
+                ))
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: lockRequest?.id)
         .frame(width: Theme.menuWidth)
         .background {
             VisualEffect(surface: .window, blending: .behindWindow).ignoresSafeArea()
         }
         .onAppear { model.refreshSystemState() }
+        .onDisappear { lockRequest = nil }
     }
 
     // MARK: Header
@@ -63,7 +86,7 @@ struct MenuBarView: View {
     private var blockList: some View {
         VStack(alignment: .leading, spacing: 3) {
             ForEach(model.store.blocks) { block in
-                MenuBlockRow(block: block)
+                MenuBlockRow(block: block) { lockRequest = $0 }
             }
         }
     }
@@ -105,6 +128,7 @@ struct MenuBarView: View {
 private struct MenuBlockRow: View {
     @Environment(AppModel.self) private var model
     let block: Block
+    let onLock: (LockRequest) -> Void
 
     @State private var isHovering = false
 
@@ -146,7 +170,7 @@ private struct MenuBlockRow: View {
         .contentShape(Rectangle())
         .onTapGesture { model.presentMainWindow(section: .blocks) }
         .contextMenu {
-            TimedBlockActions(block: block)
+            TimedBlockActions(block: block, onLock: onLock)
             Button("Open Blocks") { model.presentMainWindow(section: .blocks) }
         }
     }
@@ -158,7 +182,11 @@ private struct MenuBlockRow: View {
     }
 
     private func toggle(to enabled: Bool) {
-        switch model.store.setEnabled(enabled, for: block.id) {
+        if enabled {
+            if !model.switchOn(block, ask: onLock) { model.presentMainWindow(section: .blocks) }
+            return
+        }
+        switch model.store.setEnabled(false, for: block.id) {
         case .changed:
             break
         case .needsRandomString:
@@ -172,14 +200,13 @@ private struct MenuBlockRow: View {
 private struct TimedBlockActions: View {
     @Environment(AppModel.self) private var model
     let block: Block
+    let onLock: (LockRequest) -> Void
 
     var body: some View {
         if block.canStartTimedRun {
             ForEach([25, 50, 90], id: \.self) { minutes in
                 Button("Start for \(minutes) minutes") {
-                    if model.store.startManualRun(id: block.id, minutes: minutes) {
-                        model.log("Started \(block.name) for \(minutes) minutes", symbol: "timer")
-                    }
+                    model.switchOn(block, minutes: minutes, ask: onLock)
                 }
             }
         }

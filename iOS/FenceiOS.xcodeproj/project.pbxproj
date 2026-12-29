@@ -17,6 +17,12 @@
 		89B0516DA8F3F7FD5DAC2332 /* PauseCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4DEA1AEDAF0EBDFD320818 /* PauseCopy.swift */; };
 		8BD7FEAEFEF55AF1C8A85186 /* FenceWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 38AF4DF828A9217F3F663A0C /* FenceWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9E1F8A129BD90F7C72D520AF /* FenceShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 988E4ABEC1020F2747CE5F7D /* FenceShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B1D3A7E05C2F49186A7E4D12 /* MascotCharacter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D3A7E05C2F49186A7E4D02 /* MascotCharacter.swift */; };
+		B1D3A7E05C2F49186A7E4D13 /* MascotCharacter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D3A7E05C2F49186A7E4D02 /* MascotCharacter.swift */; };
+		C7A4E1905D3B482F9A6E1F11 /* Padlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A4E1905D3B482F9A6E1F01 /* Padlock.swift */; };
+		C7A4E1905D3B482F9A6E1F12 /* SlideToLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A4E1905D3B482F9A6E1F02 /* SlideToLock.swift */; };
+		B1D3A7E05C2F49186A7E4D11 /* MascotFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D3A7E05C2F49186A7E4D01 /* MascotFigure.swift */; };
+		B1D3A7E05C2F49186A7E4D14 /* Mascots in Resources */ = {isa = PBXBuildFile; fileRef = B1D3A7E05C2F49186A7E4D03 /* Mascots */; };
 		C78AFC9C3B31804EB0B1F8DF /* MascotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C216324C074ADD6905010E /* MascotView.swift */; };
 		CC9E1AB9AF0427B0C731D927 /* Urge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2FFDA80852B78637E26629 /* Urge.swift */; };
 		F4CB5E5C09AD6727748BB33B /* FenceMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EE08C8A7498FF6F721D647FA /* FenceMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -98,6 +104,11 @@
 		718918CBCB55289DAE26FB01 /* Wallpapers */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Wallpapers; path = ../Fence/Resources/Wallpapers; sourceTree = SOURCE_ROOT; };
 		7A464A7E50E989A37FFB078C /* FenceShieldAction.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FenceShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		988E4ABEC1020F2747CE5F7D /* FenceShield.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FenceShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1D3A7E05C2F49186A7E4D02 /* MascotCharacter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MascotCharacter.swift; path = ../Fence/Models/MascotCharacter.swift; sourceTree = "<group>"; };
+		C7A4E1905D3B482F9A6E1F01 /* Padlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Padlock.swift; path = ../Fence/UI/Padlock.swift; sourceTree = "<group>"; };
+		C7A4E1905D3B482F9A6E1F02 /* SlideToLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SlideToLock.swift; path = ../Fence/UI/SlideToLock.swift; sourceTree = "<group>"; };
+		B1D3A7E05C2F49186A7E4D01 /* MascotFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MascotFigure.swift; path = ../Fence/UI/MascotFigure.swift; sourceTree = "<group>"; };
+		B1D3A7E05C2F49186A7E4D03 /* Mascots */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Mascots; path = ../Fence/Resources/Mascots; sourceTree = SOURCE_ROOT; };
 		A4C216324C074ADD6905010E /* MascotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MascotView.swift; path = ../Fence/UI/MascotView.swift; sourceTree = "<group>"; };
 		CCD8A16CF69669D3D2382495 /* Fence.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Fence.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EE08C8A7498FF6F721D647FA /* FenceMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = FenceMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -205,6 +216,11 @@
 			isa = PBXGroup;
 			children = (
 				026A95167D15C5BCB001A550 /* ConstellationBreath.swift */,
+				B1D3A7E05C2F49186A7E4D02 /* MascotCharacter.swift */,
+				C7A4E1905D3B482F9A6E1F01 /* Padlock.swift */,
+				C7A4E1905D3B482F9A6E1F02 /* SlideToLock.swift */,
+				B1D3A7E05C2F49186A7E4D01 /* MascotFigure.swift */,
+				B1D3A7E05C2F49186A7E4D03 /* Mascots */,
 				A4C216324C074ADD6905010E /* MascotView.swift */,
 				6C4DEA1AEDAF0EBDFD320818 /* PauseCopy.swift */,
 				28C7C784C8929C7C7D92F57E /* Sounds */,
@@ -493,6 +509,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1D3A7E05C2F49186A7E4D14 /* Mascots in Resources */,
 				88ACF3E45F33C23EA7E5A7F1 /* Sounds in Resources */,
 				2175CD824540D0C15814BB61 /* Wallpapers in Resources */,
 			);
@@ -534,6 +551,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1D3A7E05C2F49186A7E4D13 /* MascotCharacter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -563,6 +581,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				5468CEF275AAB99800F60CBB /* ConstellationBreath.swift in Sources */,
+				B1D3A7E05C2F49186A7E4D12 /* MascotCharacter.swift in Sources */,
+				C7A4E1905D3B482F9A6E1F11 /* Padlock.swift in Sources */,
+				C7A4E1905D3B482F9A6E1F12 /* SlideToLock.swift in Sources */,
+				B1D3A7E05C2F49186A7E4D11 /* MascotFigure.swift in Sources */,
 				C78AFC9C3B31804EB0B1F8DF /* MascotView.swift in Sources */,
 				89B0516DA8F3F7FD5DAC2332 /* PauseCopy.swift in Sources */,
 				3DA49F3AC52FADCE2B2E03FD /* TextReveal.swift in Sources */,

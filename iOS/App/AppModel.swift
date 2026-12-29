@@ -16,6 +16,13 @@ struct PauseRequest: Identifiable, Equatable {
     var isPractice = false
 }
 
+enum Lockable: Identifiable, Equatable {
+    case block(FenceBlock), fence
+
+    var id: UUID? { block?.id }
+    var block: FenceBlock? { if case .block(let block) = self { block } else { nil } }
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -30,8 +37,8 @@ final class AppModel {
 
     var tab = AppTab.today
     var pause: PauseRequest?
-    var locking: FenceBlock?
-    var unlocking: FenceBlock?
+    var locking: Lockable?
+    var unlocking: Lockable?
     var needsLocation: FenceBlock?
     @ObservationIgnored private var waitsForLocation: UUID?
 
@@ -85,7 +92,7 @@ final class AppModel {
 
     func launched() {
         guard hasState else { return }
-        PlaceWatcher.shared.follow(state.blocks)
+        if blind == nil { PlaceWatcher.shared.follow(state.blocks) } else { settle(); enforce() }
     }
 
     func becameActive() {
@@ -132,22 +139,18 @@ final class AppModel {
     }
 
     private var snapshot: [String] {
-        state.blocks.map { "\($0.id)\($0.isOn)\($0.isActive(at: now))\($0.isLocked(at: now))" } + grants.map(\.id.uuidString)
+        state.blocks.map { "\($0.id)\($0.isOn)\($0.isActive(at: now))\(state.hold(on: $0, at: now) != nil)" } + ["\(isLocked)"] + grants.map(\.id.uuidString)
     }
 
     private func settle() {
         guard hasState else { return }
         var next = state
-        for index in next.blocks.indices {
-            next.blocks[index].settle(at: now)
-            // Hiding where you are isn't leaving: a place lock holds until Fence can see again.
-            if !canSeePlaces, next.blocks[index].isOn, next.blocks[index].lock.method == .place { next.blocks[index].isThere = true }
-        }
+        next.settle(at: now, seesPlaces: canSeePlaces)
         if next != state { state = next; state.save() }
     }
 
-    func summary(_ block: FenceBlock) -> BlockSummary { block.summary(at: now, hasAccess: isAuthorized, seesPlaces: canSeePlaces) }
-    func hindrance(_ block: FenceBlock) -> String? { block.hindrance(hasAccess: isAuthorized, seesPlaces: canSeePlaces) }
+    func summary(_ block: FenceBlock) -> BlockSummary { state.summary(block, at: now, hasAccess: isAuthorized, seesPlaces: canSeePlaces) }
+    func hold(on block: FenceBlock) -> Hold? { state.hold(on: block, at: now) }
 
     private func enforce() {
         Shared.defaults.set(isAuthorized, forKey: Preference.accessKey)
@@ -164,6 +167,7 @@ final class AppModel {
     private func commit() {
         guard hasState else { return }
         now = .now
+        state.settle(at: now, seesPlaces: canSeePlaces)
         state.save()
         enforce()
     }
@@ -233,25 +237,33 @@ final class AppModel {
             }
             return
         }
-        if block.lock.method == .none { turnOn(block.id) } else { locking = block }
+        if state.lock.when == .withBlocks || turningOn(block).hold != nil { locking = .block(block) } else { turnOn(block.id) }
+    }
+
+    /// The block as it would be, and what would hold it.
+    func turningOn(_ block: FenceBlock) -> (block: FenceBlock, hold: Hold?) {
+        var on = block
+        on.switchOn(at: now)
+        var next = state.shut
+        next.blocks.removeAll { $0.id == block.id }
+        next.blocks.append(on)
+        next.settle(at: now, seesPlaces: canSeePlaces)
+        on = next.blocks.last ?? on
+        return (on, next.hold(on: on, at: now))
     }
 
     func turnOn(_ id: UUID) {
-        if let block = block(id) { turnOn(block, with: block.lock) }
-    }
-
-    func turnOn(_ block: FenceBlock, with lock: BlockLock) {
-        guard let index = state.blocks.firstIndex(where: { $0.id == block.id }), !state.blocks[index].isLocked(at: .now) else { return }
+        guard let index = state.blocks.firstIndex(where: { $0.id == id }), state.hold(on: state.blocks[index], at: .now) == nil else { return }
         withAnimation(.spring(duration: 0.4)) {
-            state.blocks[index].lock = lock
             state.blocks[index].switchOn(at: .now)
+            if state.lock.when != .byHand { state.lock.openedAt = nil }
             commit()
         }
     }
 
     func askToTurnOff(_ block: FenceBlock) {
-        if block.isLocked(at: .now) {
-            unlocking = block
+        if state.hold(on: block, at: .now) != nil {
+            unlocking = .block(block)
             Haptics.shared.refuse()
         } else {
             turnOff(block.id)
@@ -263,10 +275,15 @@ final class AppModel {
         withAnimation(.spring(duration: 0.4)) { state.blocks[index].switchOff(); commit() }
     }
 
-    /// Never ends a timed lock.
-    func unlockedWithCode(_ id: UUID) {
-        guard let block = block(id), !block.lock.isTimeLocked(at: .now) else { return }
-        turnOff(id)
+    func unlockedWithCode(_ what: Lockable) {
+        switch what {
+        case .block(let block):
+            guard let block = self.block(block.id), state.hold(on: block, at: .now)?.takesCode != false else { return }
+            turnOff(block.id)
+        case .fence:
+            guard state.hold(at: .now)?.takesCode == true else { return }
+            withAnimation(.spring(duration: 0.4)) { state.lock.engagedUntil = nil; state.lock.openedAt = .now; commit() }
+        }
     }
 
     func canSave(_ block: FenceBlock) -> Bool { !state.loosens(to: saving(block), at: .now) }
@@ -281,35 +298,36 @@ final class AppModel {
         // The switch, the lock's clock and where they are aren't the editor's to change.
         (new.isOn, new.onSince, new.runEndsAt) = (old.isOn, old.onSince, old.runEndsAt)
         new.isThere = old.isThere && old.schedule.place == new.schedule.place
-        new.lock.engagedUntil = old.lock.engagedUntil
+        new.retiredLock = old.retiredLock
         if new.isOn, new.schedule != old.schedule {
             if case .timer(let minutes) = new.schedule { new.runEndsAt = Date.now.addingTimeInterval(Double(minutes) * 60) } else { new.runEndsAt = nil }
         }
-        // A new lock on a block that's already on has to be confirmed first.
-        if needsHolding(new, instead: old) { new.lock = old.lock.method == .place && new.schedule.place == nil ? BlockLock(method: .none) : old.lock }
         next.blocks[index] = new
         return next
     }
 
-    private func needsHolding(_ new: FenceBlock, instead old: FenceBlock) -> Bool {
-        old.isOn && !old.isLocked(at: .now) && new.lock.method != .none && !new.lock.hasSameSettings(as: old.lock)
-    }
-
     func save(_ block: FenceBlock) {
         guard canSave(block) else { return Haptics.shared.refuse() }
+        var next = saving(block)
         let old = self.block(block.id)
-        state = saving(block)
+        var locksNow = false
+        // Changed so that it would lock on the spot, which takes holding the button.
+        if let old, old.isOn, let index = next.blocks.firstIndex(where: { $0.id == block.id }) {
+            locksNow = state.shut.hold(on: old, at: .now) == nil && next.shut.hold(on: next.blocks[index], at: .now) != nil
+            if locksNow { next.blocks[index].switchOff() }
+        }
+        state = next
         commit()
-        guard let old, needsHolding(block, instead: old) else { return }
+        guard locksNow, let saved = self.block(block.id) else { return }
         Task {
             // Once the editor has gone: one sheet at a time.
             try? await Task.sleep(for: .seconds(0.7))
-            locking = block
+            askToTurnOn(saved)
         }
     }
 
     func delete(_ id: UUID) {
-        guard let block = block(id), !block.isLocked(at: .now) else { return Haptics.shared.refuse() }
+        guard let block = block(id), state.hold(on: block, at: .now) == nil else { return Haptics.shared.refuse() }
         withAnimation { state.blocks.removeAll { $0.id == id }; commit() }
     }
 
@@ -317,10 +335,37 @@ final class AppModel {
 
     func canChange(_ rail: Guardrail) -> Bool { !isLocked || !state.guardrails.contains(rail) }
 
-    func set(_ rail: Guardrail, _ on: Bool) {
-        guard canChange(rail) else { return Haptics.shared.refuse() }
-        if on { state.guardrails.insert(rail) } else { state.guardrails.remove(rail) }
-        commit()
+    var canChangeLock: Bool { state.ownHold(at: now) == nil }
+
+    /// What would be held the moment this lock is saved.
+    func holding(with lock: FenceLock) -> Hold? {
+        var next = state
+        next.lock = lock
+        (next.lock.openedAt, next.lock.engagedUntil) = (nil, nil)
+        return next.ownHold(at: now)
+    }
+
+    func set(_ lock: FenceLock, _ rails: Set<Guardrail>) {
+        guard canChangeLock, !isLocked || rails.isSuperset(of: state.guardrails) else { return Haptics.shared.refuse() }
+        withAnimation(.spring(duration: 0.4)) {
+            (state.lock, state.guardrails) = (lock, rails)
+            (state.lock.openedAt, state.lock.engagedUntil) = (nil, nil)
+            commit()
+        }
+    }
+
+    /// All that's possible while it's locked.
+    func add(_ rails: Set<Guardrail>) {
+        withAnimation(.spring(duration: 0.4)) { state.guardrails.formUnion(rails); commit() }
+    }
+
+    func lockByHand(_ lock: FenceLock) {
+        guard canChangeLock, lock.when == .byHand else { return Haptics.shared.refuse() }
+        withAnimation(.spring(duration: 0.4)) {
+            state.lock = lock
+            (state.lock.openedAt, state.lock.engagedUntil) = (nil, lock.deadline(from: .now))
+            commit()
+        }
     }
 
     // MARK: The pause

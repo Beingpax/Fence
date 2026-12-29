@@ -281,7 +281,7 @@ private struct NudgeHUDView: View {
             mascotBody
             message
                 .padding(.top, MascotView.cardEdgeOffset)
-            MascotView(mood: content.mood, layer: .hands, animates: !reduceMotion, start: start)
+            MascotFigure(mood: content.mood, layer: .hands, animates: !reduceMotion, start: start)
                 .opacity(holding ? 1 : 0)
                 .offset(y: holding ? 0 : 6)
                 .allowsHitTesting(false)
@@ -315,7 +315,7 @@ private struct NudgeHUDView: View {
     /// The body is clipped at the card's top edge, so it can rise from behind a card made
     /// of glass without showing through it.
     private var mascotBody: some View {
-        MascotView(mood: content.mood, layer: .body, animates: !reduceMotion, start: start)
+        MascotFigure(mood: content.mood, layer: .body, animates: !reduceMotion, start: start)
             .offset(y: risen ? 0 : Self.riseDistance)
             .frame(width: MascotView.size.width, height: MascotView.cardEdgeOffset, alignment: .top)
             .clipped()
@@ -418,12 +418,12 @@ struct NudgeCardPreview: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            MascotView(mood: content.mood, layer: .body, animates: !reduceMotion, start: start)
+            MascotFigure(mood: content.mood, layer: .body, animates: !reduceMotion, start: start)
                 .frame(width: MascotView.size.width, height: MascotView.cardEdgeOffset, alignment: .top)
                 .clipped()
             NudgeMessage(content: content)
                 .padding(.top, MascotView.cardEdgeOffset)
-            MascotView(mood: content.mood, layer: .hands, animates: !reduceMotion, start: start)
+            MascotFigure(mood: content.mood, layer: .hands, animates: !reduceMotion, start: start)
         }
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)

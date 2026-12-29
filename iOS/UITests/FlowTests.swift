@@ -18,6 +18,9 @@ final class FlowTests: XCTestCase {
     private func button(_ start: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch }
     private func text(_ part: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
 
+    /// Also what a button says.
+    private func words(_ part: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
+
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 8), "\(element)", file: file, line: line)
         element.tap()
@@ -34,17 +37,21 @@ final class FlowTests: XCTestCase {
     }
 
     private func lock(file: StaticString = #filePath, line: UInt = #line) {
-        hold(app.buttons.matching(NSPredicate(format: "label == 'Lock'")).firstMatch, file: file, line: line)
-        see(button("Done"), file: file, line: line)
-        sleep(1)
-        picture("locked-moment")
-        button("Done").tap()
-        XCTAssertTrue(button("Done").waitForNonExistence(timeout: 4), file: file, line: line)
+        slide(app.buttons.matching(NSPredicate(format: "label == 'Lock'")).firstMatch, file: file, line: line)
+        XCTAssertTrue(button("Close").waitForNonExistence(timeout: 6), "it closes by itself", file: file, line: line)
     }
 
-    private func hold(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    /// With the keyboard up, the bottom button can sit over what's next.
+    private func uncover(_ element: XCUIElement, above bar: XCUIElement) {
+        for _ in 0..<5 where element.waitForExistence(timeout: 4) && element.frame.maxY > bar.frame.minY - 8 {
+            let from = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: -30))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -110)))
+        }
+    }
+
+    private func slide(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 8), "\(element)", file: file, line: line)
-        element.press(forDuration: 1.8)
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.09, dy: 0.5)).press(forDuration: 0.1, thenDragTo: element.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)))
     }
 
     private func picture(_ name: String) {
@@ -84,20 +91,20 @@ final class FlowTests: XCTestCase {
         sleep(1)
         picture("setup-typing")
         button("Add").tap()
+        uncover(button("Remove example.com"), above: button("Continue"))
         tap(button("Remove example.com"))
         sleep(1)
         picture("setup-chosen")
         site.tap()
         site.typeText("reddit.com")
         button("Continue").tap()
+        see(text("When should it be on?"))
+        XCTAssertTrue(button("Always").isSelected)
+        see(button("Lock with a code"))
         tap(button("For a while"))
-        picture("setup-lock")
-        hold(button("Lock for 4 hours"))
-        see(text("Locked"))
-        see(text("Until "))
         sleep(1)
-        picture("setup-locked")
-        tap(button("Continue"))
+        picture("setup-when")
+        slide(button("Lock until "))
         see(text("The fence is up"))
         see(text("3 websites"))
         sleep(1)
@@ -119,9 +126,31 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(button("Set up later").exists, "only after iOS has asked")
     }
 
+    func testSettingUpOnASchedule() {
+        launch("-debugReset", "YES", "-debugPage", "3")
+        let site = app.textFields["Add a site, like youtube.com"]
+        see(site)
+        site.tap()
+        site.typeText("instagram.com\n")
+        button("Continue").tap()
+        tap(button("On a schedule"))
+        see(week)
+        tap(button("Cancel"))
+        see(button("Always"))
+        XCTAssertTrue(button("Always").isSelected, "cancelling changes nothing")
+        tap(button("On a schedule"))
+        see(week)
+        tap(button("Done"))
+        see(words("Weekdays, "))
+        sleep(1)
+        picture("setup-schedule")
+    }
+
     func testClosingLocksNothing() {
-        launch("-debugSeed", "demo", "-debugTab", "blocks", "-debugSheet", "lock")
-        see(text("Lock “Deep work”"))
+        launch("-debugSeed", "code", "-debugTab", "blocks", "-debugSheet", "lock")
+        see(text("Lock “Deep work” until"))
+        sleep(1)
+        picture("lock-time")
         tap(button("Close"))
         see(app.switches["Deep work"])
         XCTAssertEqual(app.switches["Deep work"].value as? String, "0")
@@ -135,7 +164,9 @@ final class FlowTests: XCTestCase {
         for (title, screen) in answers {
             launch("-debugSeed", "empty", "-debugPause", "real", "-debugTab", "journal")
             see(button("Just habit"), within: 12)
-            if title == "Just habit" { sleep(1); picture("pause-question") }
+            // Tapped while the sheet slides up, it's the answer below.
+            sleep(1)
+            if title == "Just habit" { picture("pause-question") }
             for answer in answers { XCTAssertTrue(app.buttons[answer.0].exists, "\(answer.0) is its title and nothing else") }
             app.buttons[title].tap()
             see(text(screen))
@@ -149,6 +180,8 @@ final class FlowTests: XCTestCase {
 
     func testWalkingAwayIsRemembered() {
         launch("-debugSeed", "empty", "-debugPause", "real", "-debugTab", "journal")
+        see(button("Killing time"), within: 12)
+        sleep(1) // The sheet is still rising, and a tap would land on the row below.
         tap(button("Killing time"))
         see(text("It won’t be quick"))
         XCUIDevice.shared.press(.home)
@@ -214,6 +247,7 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["Next"].isEnabled, "it needs a name first")
         name.typeText("Shopping")
         let site = app.textFields["Add a site, like youtube.com"]
+        uncover(site, above: app.buttons["Next"])
         site.tap()
         site.typeText("https://www.amazon.com/deals\n")
         see(text("iOS can only block whole sites"))
@@ -222,10 +256,9 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(text("When should it be on?").waitForExistence(timeout: 2), "it stays until that's settled")
         sleep(1)
         picture("editor-problem")
-        site.tap()
-        site.press(forDuration: 1.2)
-        if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
-        site.typeText(XCUIKeyboardKey.delete.rawValue)
+        // Past the text, so the cursor goes to its end.
+        site.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        site.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
         site.typeText("amazon.com, ebay.com\n")
         see(text("ebay.com"))
         site.tap()
@@ -233,13 +266,9 @@ final class FlowTests: XCTestCase {
         app.buttons["Next"].tap()
         see(text("When should it be on?"))
         XCTAssertTrue(button("Always").isSelected)
+        XCTAssertFalse(app.buttons["Lock"].exists, "the lock is in Protection")
         sleep(1)
         picture("editor-when")
-        app.buttons["Next"].tap()
-        see(text("How strong?"))
-        XCTAssertTrue(button("Typing code").isSelected)
-        sleep(1)
-        picture("editor-lock")
         tap(button("Save"))
 
         let row = app.switches["Shopping"]
@@ -322,29 +351,183 @@ final class FlowTests: XCTestCase {
         tap(button("OK"))
         see(button("Distractions is locked"))
         go(to: "Protection")
+        XCTAssertEqual(app.switches.count, 0, "the switches are in the lock's settings")
+        tap(words("How you get out"))
+        see(text("You can only add to it"))
+        XCTAssertFalse(button("Always").isEnabled)
+        XCTAssertFalse(button("Save").isEnabled, "nothing added yet")
+        app.swipeUp()
         let keepApps = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'No deleting apps'")).firstMatch
         see(keepApps)
         XCTAssertFalse(keepApps.isEnabled, "held while locked")
         let purchases = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'No in-app purchases'")).firstMatch
         XCTAssertTrue(purchases.isEnabled, "more can be added")
+        purchases.switches.firstMatch.tap()
+        sleep(1)
+        picture("lock-frozen")
+        tap(button("Save"))
+        see(words("no purchases"))
+        tap(button("While it’s locked"))
+        sleep(1)
+        XCTAssertTrue(keepApps.isHittable, "it opens at the switches")
     }
 
-    func testAddingALockToARunningBlock() {
-        launch("-debugSeed", "demo", "-debugTab", "blocks")
-        tap(button("Distractions"))
-        see(app.navigationBars["Distractions"])
-        tap(app.navigationBars.buttons["Lock"])
+    // MARK: The lock
+
+    func testLockingByHand() {
+        launch("-debugSeed", "demo", "-debugTab", "protection")
+        see(text("Not locked"))
+        picture("protection-open")
+        tap(button("Lock now"))
+        see(text("Lock Fence until"))
+        tap(button("Until a time"))
+        sleep(1)
+        picture("lock-by-hand")
         tap(button("For a while"))
-        app.navigationBars.buttons["Save"].tap()
-        see(text("Lock “Distractions” until"))
-        picture("lock-time")
         lock()
-        see(button("Distractions is locked"))
+        see(app.staticTexts["Locked"])
         see(text("Until "))
+        XCTAssertFalse(button("Lock now").exists)
+        picture("protection-locked")
+        go(to: "Today")
+        see(button("Distractions is locked"))
+        see(button("Evenings is locked"))
+        see(app.switches["Deep work"])
+        go(to: "Protection")
+        tap(button("Unlock"))
+        typeCode()
+        tap(button("Unlock"))
+        see(text("Not locked"))
+        see(button("Lock now"))
+    }
+
+    func testTheCodeOpensItForAWhile() {
+        launch("-debugSeed", "code", "-debugTab", "protection")
+        see(app.staticTexts["Locked"])
+        tap(button("Unlock"))
+        see(text("Type this to unlock Fence"))
+        typeCode()
+        tap(button("Unlock for 10 minutes"))
+        see(app.staticTexts["Unlocked"])
+        see(text("It locks again at"))
+        sleep(1)
+        picture("protection-unlocked")
+        go(to: "Today")
+        see(app.switches["Distractions"])
+        go(to: "Protection")
+        tap(words("How you get out"))
+        sleep(1)
+        picture("lock-again")
+        slide(button("Lock with a code"))
+        see(app.staticTexts["Locked"])
+    }
+
+    func testChoosingALock() {
+        launch("-debugSeed", "demo", "-debugTab", "protection")
+        see(words("No deleting, no App Store, no clock changes"))
+        tap(words("How you get out"))
+        see(text("When is it locked?"))
+        XCTAssertTrue(button("When I lock it").isSelected)
+        XCTAssertFalse(button("Save").isEnabled, "nothing changed yet")
+        picture("lock-choices")
+        tap(button("Always"))
+        see(button("Lock with a code"))
+        see(text("so there has to be a code"))
+        XCTAssertFalse(button("No way out").isEnabled)
+        sleep(1)
+        picture("lock-always")
+        tap(button("On a schedule"))
+        see(week)
+        tap(button("Weekends"))
+        tap(button("Done"))
+        see(words("Weekends, all day and 1 more"))
+        sleep(1)
+        picture("lock-schedule")
+        app.swipeUp()
+        sleep(1)
+        tap(button("No way out"))
+        XCTAssertTrue(button("No way out").isSelected)
+        let clock = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'No changing the clock'")).firstMatch
+        XCTAssertEqual(clock.value as? String, "1")
+        clock.switches.firstMatch.tap()
+        XCTAssertEqual(clock.value as? String, "0")
+        sleep(1)
+        picture("lock-switches")
+        tap(button("Cancel"))
+        see(text("Not locked"))
+        see(words("When I lock it"))
+    }
+
+    private func typeCode() {
+        let code = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Code: '")).firstMatch
+        see(code)
+        for part in 1...8 {
+            XCTAssertEqual(code.value as? String, "Part \(part) of 8")
+            app.textFields["Code"].typeText(code.label.dropFirst("Code: ".count).split(separator: " ").joined())
+        }
+    }
+
+    // MARK: The calendar
+
+    private var week: XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Week'")).firstMatch }
+    /// Aim for the middle of a half hour, not its edge.
+    private func at(_ day: Int, _ hour: Double) -> XCUICoordinate {
+        // Past the hours on the left and the days on top, and the last hour hangs a little below.
+        let frame = week.frame, top = 24.0, left = 42.0, below = 7.0
+        return week.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: left + (frame.width - left) * (Double(day) + 0.5) / 7, dy: top + (frame.height - top - below) * hour / 24))
+    }
+    private var hours: String { week.value as? String ?? "" }
+    private func clock(_ hour: Int, _ minute: Int = 0) -> String { Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: .now)!.formatted(date: .omitted, time: .shortened) }
+
+    func testDrawingAWeek() {
+        launch("-debugSeed", "demo", "-debugTab", "blocks")
+        tap(button("Deep work"))
+        tap(app.navigationBars.buttons["When"])
+        tap(button("On a schedule"))
+        see(week)
+        XCTAssertEqual(hours, "Weekdays, \(clock(9)) – \(clock(17))")
+        sleep(1)
+        picture("week")
+        tap(button("Clear"))
+        see(text("Drag over the hours you want"))
+        at(1, 9.25).press(forDuration: 0.05, thenDragTo: at(3, 11.75))
+        XCTAssertTrue(hours.hasSuffix("\(clock(9)) – \(clock(12))"), hours)
+        XCTAssertEqual(hours.components(separatedBy: ",").count, 4, "three days: \(hours)")
+        picture("week-drawn")
+        // Its bottom handle, then all of it.
+        at(2, 12).press(forDuration: 0.05, thenDragTo: at(2, 15))
+        XCTAssertTrue(hours.hasSuffix("\(clock(9)) – \(clock(15))"), hours)
+        at(2, 12).press(forDuration: 0.05, thenDragTo: at(2, 14))
+        XCTAssertTrue(hours.hasSuffix("\(clock(11)) – \(clock(17))"), hours)
+        let days = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'day' AND selected == true"))
+        XCTAssertEqual(days.count, 3)
+        days.element(boundBy: 0).tap()
+        XCTAssertEqual(days.count, 2, "a day can be taken off")
+        // A tap on nothing lets go of it, another adds an hour.
+        at(6, 3.25).tap()
+        see(button("Weekdays"))
+        at(6, 3.25).tap()
+        XCTAssertTrue(hours.contains("\(clock(3)) – \(clock(4))"), hours)
+        sleep(1)
+        picture("week-hour")
+        tap(button("Delete"))
+        XCTAssertFalse(hours.contains(clock(3)), hours)
+        at(5, 21.25).press(forDuration: 0.05, thenDragTo: at(5, 23.75))
+        at(5, 22).press(forDuration: 0.05, thenDragTo: at(5, 23.5))
+        XCTAssertTrue(hours.contains("\(clock(22, 30)) – \(clock(1, 30))"), "past midnight: \(hours)")
+        sleep(1)
+        picture("week-night")
+        tap(button("Done"))
+        see(words(" and 1 more"))
+        XCTAssertTrue(button("On a schedule").isSelected)
+        sleep(1)
+        picture("editor-schedule")
+        app.navigationBars.buttons["Save"].tap()
+        see(app.switches["Deep work"])
     }
 
     func testBlockingAtAPlace() {
-        launch("-debugSeed", "demo", "-debugTab", "blocks")
+        launch("-debugSeed", "code", "-debugTab", "blocks")
         tap(button("Deep work"))
         see(app.navigationBars["Deep work"])
         tap(app.navigationBars.buttons["When"])
@@ -362,17 +545,12 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(button("At a place").isSelected)
         sleep(1)
         picture("place-when")
-        tap(app.buttons["Next"])
-        see(button("No lock"))
-        XCTAssertTrue(button("No lock").isSelected)
-        tap(button("Until I leave"))
-        XCTAssertTrue(button("Until I leave").isSelected)
-        picture("place-editor")
         app.navigationBars.buttons["Save"].tap()
         let row = app.switches["Deep work"]
         see(row)
         row.tap()
-        see(text("Lock “Deep work” at Work?"))
+        see(text("Switch on “Deep work”?"))
+        see(text("It locks when you get to Work"))
         picture("place-lock")
         lock()
         see(text("Starts at Work"))
@@ -392,14 +570,10 @@ final class FlowTests: XCTestCase {
         tap(button("At a place"))
         tap(button("Home"))
         tap(button("Use this place"))
-        see(text("It’s on whenever you’re at Home"))
+        see(text("Home"))
         sleep(1)
         picture("setup-place")
-        hold(button("Lock at Home"))
-        see(text("It locks when you get to Home"))
-        sleep(1)
-        picture("setup-place-locked")
-        tap(button("Continue"))
+        slide(button("Lock at Home"))
         see(text("It goes up when you get to Home"))
         tap(button("Done"))
         see(app.tabBars.firstMatch)
@@ -480,7 +654,7 @@ final class FlowTests: XCTestCase {
         see(text("The fence is up"))
         picture("today-locked")
         go(to: "Protection")
-        see(text("Holding"))
+        see(app.staticTexts["Locked"])
         picture("protection")
         go(to: "Journal")
         see(text("Mostly"))

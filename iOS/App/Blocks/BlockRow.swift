@@ -48,7 +48,7 @@ struct BlockRow: View {
         .contextMenu {
             Button("Edit", systemImage: "pencil", action: edit)
             Button("Delete", systemImage: "trash", role: .destructive) { model.delete(block.id) }
-                .disabled(block.isLocked(at: model.now))
+                .disabled(model.hold(on: block) != nil)
         }
     }
 }

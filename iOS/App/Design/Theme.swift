@@ -233,6 +233,24 @@ extension View {
     func cardRow() -> some View { padding(.horizontal, 16).padding(.vertical, 13).frame(maxWidth: .infinity, minHeight: 58, alignment: .leading) }
 }
 
+/// A label and its control, one above the other when the text is very large.
+struct SettingLine<Control: View>: View {
+    let title: String
+    @ViewBuilder let control: Control
+    @Environment(\.dynamicTypeSize.isAccessibilitySize) private var largeType
+
+    var body: some View {
+        let layout = largeType ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout())
+        layout {
+            Text(title)
+            if !largeType { Spacer() }
+            control
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .tint(Palette.accent)
+    }
+}
+
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 

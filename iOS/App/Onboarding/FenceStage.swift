@@ -73,6 +73,7 @@ struct FenceStage: View {
     private struct Layout {
         var fence: CGFloat = 250, showsFence = true
         var sheet: CGFloat, dock: CGRect, lumiX: CGFloat, lumiEdge: CGFloat, lumiSize: CGFloat
+        var lumiDepth: CGFloat?
     }
 
     private func layout(in size: CGSize) -> Layout {
@@ -87,14 +88,16 @@ struct FenceStage: View {
             return Layout(showsFence: false, sheet: below, dock: shelf, lumiX: shelf.minX + shelf.width * 0.4, lumiEdge: shelfEdge, lumiSize: largeType ? 0.5 : 0.76)
         case .fence(let height, let lumiSize):
             return Layout(fence: height, sheet: below, dock: shelf, lumiX: size.width / 2,
-                          lumiEdge: size.height - height + 9 + (hasArrived || reduceMotion ? 0 : height + 160), lumiSize: lumiSize)
+                          lumiEdge: size.height - height + 9 + (hasArrived || reduceMotion ? 0 : height + 160), lumiSize: lumiSize,
+                          lumiDepth: (PicketFence.railDepth(height: height) - 9) / lumiSize)
         case .sheet:
-            return Layout(sheet: sheetTop, dock: shelf, lumiX: size.width - (largeType ? 62 : 82), lumiEdge: sheetTop, lumiSize: largeType ? 0.36 : 0.46)
+            // The whole body, for the hop off the fence; the sheet hides it after that.
+            return Layout(sheet: sheetTop, dock: shelf, lumiX: size.width - (largeType ? 62 : 82), lumiEdge: sheetTop, lumiSize: largeType ? 0.36 : 0.46, lumiDepth: 90 * Self.scale)
         }
     }
 
     private func lumiLayer(_ layer: MascotView.Layer, _ place: Layout, _ size: CGSize, _ edge: CGFloat) -> some View {
-        LumiView(mood: mood, scale: Self.scale, layers: [layer])
+        LumiView(mood: mood, scale: Self.scale, layers: [layer], fenceDepth: place.lumiDepth ?? (MascotView.box.maxY - MascotView.cardEdge) * Self.scale)
             .scaleEffect(place.lumiSize, anchor: UnitPoint(x: 0.5, y: edge / size.height))
             .offset(x: place.lumiX - size.width / 2, y: place.lumiEdge - edge)
     }

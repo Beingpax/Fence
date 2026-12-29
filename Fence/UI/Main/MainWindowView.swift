@@ -49,6 +49,7 @@ struct MainWindowView: View {
     @State private var selectedBlockID: Block.ID?
     @State private var isInspectorPresented = false
     @State private var inspectorDismissalRequest = 0
+    @State private var lockRequest: LockRequest?
 
     var body: some View {
         @Bindable var model = model
@@ -85,6 +86,7 @@ struct MainWindowView: View {
         .sheet(item: $model.unlockTarget) { block in
             RandomStringUnlockView(block: block)
         }
+        .sheet(item: $lockRequest) { LockSheet(request: $0) }
     }
 
     private func selectBlock(_ block: Block) {
@@ -101,7 +103,8 @@ struct MainWindowView: View {
         case .blocks:
             BlocksView(
                 onSelect: selectBlock,
-                onAddBlock: model.presentNewBlock
+                onAddBlock: model.presentNewBlock,
+                onLock: { lockRequest = $0 }
             )
         case .journal:
             JournalView()
@@ -113,7 +116,7 @@ struct MainWindowView: View {
     @ViewBuilder
     private var inspector: some View {
         if let block = model.newBlock ?? selectedBlockID.flatMap({ model.store.block(id: $0) }) {
-            BlockInspector(block: block, isNew: model.newBlock != nil, dismissalRequest: inspectorDismissalRequest) {
+            BlockInspector(block: block, isNew: model.newBlock != nil, dismissalRequest: inspectorDismissalRequest, onLock: { lockRequest = $0 }) {
                 isInspectorPresented = false
             }
             .id(block.id)

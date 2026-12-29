@@ -1,26 +1,49 @@
 import SwiftUI
 
+/// What switching a block on would lock, or locking by hand.
 struct LockSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let block: FenceBlock
-    @State private var height: CGFloat = 350
-    @State private var lockHeight: CGFloat = 170
-    @ScaledMetric(relativeTo: .largeTitle) private var big = 104
+    let what: Lockable
+    @State private var lock: FenceLock
+    @State private var isShut = false
+    @State private var pull: CGFloat = 0
+    @State private var height: CGFloat = 510
+    @State private var lockHeight: CGFloat = 96
+
+    init(_ what: Lockable, lock: FenceLock) {
+        self.what = what
+        _lock = State(initialValue: lock)
+    }
+
+    private struct Plan {
+        var name: String
+        var hold: Hold?
+        var block: FenceBlock?
+    }
+
+    private var plan: Plan {
+        guard let block = what.block else { return Plan(name: "Fence", hold: Hold(end: .at(lock.deadline(from: model.now)), wayOut: lock.wayOut)) }
+        let (on, hold) = model.turningOn(block)
+        return Plan(name: block.name, hold: hold, block: on)
+    }
 
     var body: some View {
+        let plan = plan
         ScrollView {
             VStack(spacing: 10) {
-                VStack(spacing: 4) {
-                    Text(block.name).font(.rounded(.headline, .semibold)).foregroundStyle(.secondary).padding(.horizontal, 44)
-                    headline
-                    Text(line).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 0) {
+                    Text(plan.name).font(.rounded(.headline, .semibold)).foregroundStyle(.secondary).padding(.horizontal, 44)
+                    Padlock(face: face(plan), pull: $pull, isShut: isShut)
+                    Text(line(plan)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 26)
                 }
                 .accessibilityElement()
-                .accessibilityLabel("\(question) \(line)")
+                .accessibilityLabel("\(question(plan)) \(line(plan))")
                 .accessibilityAddTraits([.isHeader, .isStaticText])
+                if plan.block == nil { length.padding(.top, 14) }
                 rails.padding(.vertical, 14)
             }
+            .allowsHitTesting(!isShut)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 22).padding(.top, 30)
             .column()
@@ -28,35 +51,66 @@ struct LockSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaBar(edge: .bottom) {
-            LockButton(title: "Lock", lock: {
-                model.turnOn(block, with: block.lock)
-                return (model.block(block.id) ?? block).lockWords(at: .now)
-            }, covered: { dismiss() })
-            .padding(.top, 18).padding(.bottom, 10)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lockHeight = $0 }
+            SlideToLock(title: "Lock", pull: $pull, lock: shut) { dismiss() }
+                .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 10)
+                .column()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lockHeight = $0 }
         }
         .overlay(alignment: .topLeading) { RoundButton(symbol: "xmark", label: "Close") { dismiss() }.padding(16) }
         .presentationDetents([.height(height + lockHeight)])
         .presentationBackground(Palette.card)
     }
 
-    @ViewBuilder private var headline: some View {
-        if let words = block.lock.method == .place ? block.schedule.place?.name : end?.formatted(date: .omitted, time: .shortened), !words.isEmpty {
-            Text(words).font(.system(size: big, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.3)
-        } else {
-            Image(systemName: block.lock.method.symbol).font(.system(size: min(big, 120) * 0.8, weight: .semibold)).frame(minHeight: 116)
+    private func shut() -> LockWords {
+        isShut = true
+        guard let block = what.block else {
+            model.lockByHand(lock)
+            return LockWords(hold: model.state.lock.hold(at: .now), at: .now)
+        }
+        model.turnOn(block.id)
+        let on = model.block(block.id) ?? block
+        return LockWords(hold: model.hold(on: on), block: on, at: .now)
+    }
+
+    private var length: some View {
+        VStack(spacing: 10) {
+            Picker("How long", selection: $lock.length) {
+                Text("For a while").tag(FenceLock.Length.duration)
+                Text("Until a time").tag(FenceLock.Length.untilTime)
+            }
+            .pickerStyle(.segmented)
+            if lock.length == .untilTime {
+                SettingLine(title: "Locked until") {
+                    DatePicker("Locked until", selection: Binding(get: { lock.untilTime.date(on: .now) }, set: { lock.untilTime = TimeOfDay(date: $0) }), displayedComponents: .hourAndMinute).labelsHidden()
+                }
+            } else {
+                SettingLine(title: "Locked for") {
+                    Picker("Locked for", selection: $lock.duration) { ForEach(FenceLock.durations, id: \.self) { Text(FenceLock.name($0)).tag($0) } }
+                }
+            }
         }
     }
 
-    private var end: Date? { block.lockDeadline(from: model.now) }
+    private func face(_ plan: Plan) -> Padlock.Face? {
+        let next = plan.hold == nil ? plan.block?.nextStart(after: model.now) : nil
+        if let place = plan.hold?.place ?? (plan.hold == nil && next == nil ? plan.block?.schedule.place : nil) { return Padlock.Face(label: "At", words: place.title) }
+        return (next ?? plan.hold?.until).map { Padlock.Face(label: next == nil ? "Until" : "From", words: $0.formatted(date: .omitted, time: .shortened)) }
+    }
 
-    private var line: String {
-        switch block.lock.method {
-        case .typing, .none: return "To switch it off, you’ll type a long code."
-        case .place: return "While you’re there, no way to switch it off."
-        case .duration, .untilTime:
-            guard let end, !Calendar.current.isDate(end, inSameDayAs: model.now) else { return "Until then, no way to switch it off." }
-            return "That’s \(day(end)). Until then, no way to switch it off."
+    private func line(_ plan: Plan) -> String {
+        guard let hold = plan.hold else {
+            let after = model.state.lock.wayOut == .code ? "After that, switching it off takes a long code." : "After that, no way to switch it off until it ends."
+            return (plan.block?.locksWhen(from: model.now).map { "It locks \($0). " } ?? "") + after
+        }
+        let code = plan.block == nil ? "opening it takes a long code." : "switching it off takes a long code."
+        let none = plan.block == nil ? "nothing can be switched off." : "no way to switch it off."
+        switch hold.end {
+        case .at(let end):
+            let day = Calendar.current.isDate(end, inSameDayAs: model.now) ? "" : "That’s \(day(end)). "
+            return day + "Until then, " + (hold.takesCode ? code : none)
+        case .leaving: return "While you’re there, " + (hold.takesCode ? code : none)
+        case .later: return "Until it ends, " + (hold.takesCode ? code : none)
+        case nil: return "To switch it off, you’ll type a long code."
         }
     }
 
@@ -65,14 +119,20 @@ struct LockSheet: View {
         return "on \(date.formatted(date.timeIntervalSince(model.now) < 6 * 86_400 ? .dateTime.weekday(.wide) : .dateTime.month(.wide).day()))"
     }
 
-    private var question: String {
-        if block.lock.method == .place, let place = block.schedule.place { return "Lock “\(block.name)” at \(place.title)?" }
-        if let end { return "Lock “\(block.name)” until \(FenceBlock.clock(end, from: model.now))?" }
-        return "Lock “\(block.name)” with a code?"
+    private func question(_ plan: Plan) -> String {
+        let name = plan.block == nil ? plan.name : "“\(plan.name)”"
+        guard let hold = plan.hold else { return "Switch on \(name)?" }
+        return switch hold.end {
+        case .at(let end): "Lock \(name) until \(FenceBlock.clock(end, from: model.now))?"
+        case .leaving(let place): "Lock \(name) at \(place.title)?"
+        case .later: "Lock \(name)?"
+        case nil: "Lock \(name) with a code?"
+        }
     }
 
     @ViewBuilder private var rails: some View {
-        let held = Guardrail.allCases.filter(model.state.guardrails.contains)
+        // Installing nothing hides the App Store as well, and five don't fit.
+        let on = model.state.guardrails, held = Guardrail.allCases.filter { on.contains($0) && !($0 == .noAppStore && on.contains(.noNewApps)) }
         if !held.isEmpty {
             HStack(alignment: .top, spacing: 8) {
                 ForEach(held) { rail in
@@ -91,17 +151,31 @@ struct LockSheet: View {
     }
 }
 
+extension FenceLock {
+    static func name(_ duration: TimeInterval) -> String {
+        let units: Set<Duration.UnitsFormatStyle.Unit> = duration >= 86_400 ? [.days] : [.hours, .minutes]
+        return Duration.seconds(duration).formatted(.units(allowed: units, width: .wide))
+    }
+}
+
 struct UnlockSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize.isAccessibilitySize) private var largeType
     @Environment(\.dismiss) private var dismiss
-    let block: FenceBlock
+    let what: Lockable
+    /// As it was when this opened, so the page never changes under someone typing.
+    @State private var hold: Hold?
 
-    var body: some View {
-        if block.lock.isTimeLocked(at: model.now) || block.lock.method == .place { waiting } else { CodeEntry(block: block) }
+    init(_ what: Lockable, hold: Hold?) {
+        self.what = what
+        _hold = State(initialValue: hold)
     }
 
-    private var waiting: some View {
+    var body: some View {
+        if let block = what.block, let hold, !hold.takesCode { waiting(block, hold) } else { CodeEntry(what: what) }
+    }
+
+    private func waiting(_ block: FenceBlock, _ hold: Hold) -> some View {
         VStack(spacing: 14) {
             ZStack(alignment: .bottom) {
                 LandscapePhoto(landscape: Landscape(at: model.now))
@@ -110,12 +184,14 @@ struct UnlockSheet: View {
             .frame(height: 210)
             .clipShape(.rect(cornerRadius: 28, style: .continuous))
             Text("“\(block.name)” is locked").font(.rounded(.title2, .bold))
-            if let end = block.lock.engagedUntil {
-                Text("You can switch it off \(Calendar.current.isDate(end, inSameDayAs: model.now) ? "at " : "")\(FenceBlock.clock(end, from: model.now)).").foregroundStyle(.secondary)
+            if let end = hold.until {
+                Text("You can switch it off \(FenceBlock.clockAt(end, from: model.now)).").foregroundStyle(.secondary)
                 Text(end, style: .relative).font(.rounded(.title, .semibold)).monospacedDigit().padding(.vertical, 4)
-            } else if let place = block.schedule.place {
+            } else if let place = hold.place {
                 Text(model.canSeePlaces ? "It lets go when you leave \(place.title)." : "Fence can’t see where you are, so it stays locked until Location is on again.").foregroundStyle(.secondary)
                 if !model.canSeePlaces, let settings = URL(string: UIApplication.openSettingsURLString) { Link("Open Settings", destination: settings) }
+            } else {
+                Text("You can switch it off when it’s over.").foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             BigButton(title: "OK") { dismiss() }
@@ -131,15 +207,15 @@ private struct CodeEntry: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let block: FenceBlock
+    let what: Lockable
     @State private var code: [Character]
     @State private var typed = ""
     @ScaledMetric(relativeTo: .largeTitle) private var big = 92
 
     private static let size = 4
 
-    init(block: FenceBlock) {
-        self.block = block
+    init(what: Lockable) {
+        self.what = what
         _code = State(initialValue: Array(UnlockCode.make()))
     }
 
@@ -150,7 +226,7 @@ private struct CodeEntry: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(isRight ? "That’s the whole code." : wrong != nil ? "That letter’s wrong. Delete it and carry on." : "Type this to switch off \(block.name)")
+            Text(isRight ? "That’s the whole code." : wrong != nil ? "That letter’s wrong. Delete it and carry on." : "Type this to \(what.block.map { "switch off \($0.name)" } ?? "unlock Fence")")
                 .font(.body.weight(.medium))
                 .foregroundStyle(wrong != nil ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                 .fixedSize(horizontal: false, vertical: true)
@@ -173,10 +249,10 @@ private struct CodeEntry: View {
             .accessibilityHidden(true)
             Spacer(minLength: 20)
             if isRight {
-                BigButton(title: "Switch off") { model.unlockedWithCode(block.id); dismiss() }
-                QuietButton(title: "Keep it on") { dismiss() }
+                BigButton(title: action) { model.unlockedWithCode(what); dismiss() }
+                QuietButton(title: keep) { dismiss() }
             } else {
-                BigButton(title: "Keep it on") { dismiss() }
+                BigButton(title: keep) { dismiss() }
             }
         }
         .multilineTextAlignment(.center)
@@ -188,6 +264,12 @@ private struct CodeEntry: View {
         .onChange(of: group) { Haptics.shared.tap() }
         .presentationDetents([.large])
         .presentationBackground(Palette.page)
+    }
+
+    private var keep: String { what.block == nil ? "Keep it locked" : "Keep it on" }
+    private var action: String {
+        guard what.block == nil else { return "Switch off" }
+        return model.state.lock.when == .byHand ? "Unlock" : "Unlock for \(Int(FenceLock.openTime / 60)) minutes"
     }
 
     private var turning: AnyTransition {

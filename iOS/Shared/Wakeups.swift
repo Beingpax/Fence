@@ -25,22 +25,26 @@ struct Wakeup: Equatable, Sendable {
 
     static func plan(state: FenceState, grants: [AccessGrant], now: Date) -> [Wakeup] {
         var wakeups: [Wakeup] = grants.compactMap { at($0.end, name: $0.wakeupName, now: now) }
-        for block in state.blocks where block.isOn || block.lock.isTimeLocked(at: now) {
-            if let end = block.runEndsAt { wakeups.append(contentsOf: [at(end, name: "run.\(block.id.uuidString).\(Int(end.timeIntervalSince1970))", now: now)].compactMap { $0 }) }
-            if let end = block.lock.engagedUntil { wakeups.append(contentsOf: [at(end, name: "lock.\(block.id.uuidString).\(Int(end.timeIntervalSince1970))", now: now)].compactMap { $0 }) }
+        func add(_ end: Date?, _ name: String) {
+            guard let end, let wakeup = at(end, name: "\(name).\(Int(end.timeIntervalSince1970))", now: now) else { return }
+            wakeups.append(wakeup)
+        }
+        add(state.lock.engagedUntil, "locked")
+        add(state.lock.opensUntil, "opened")
+        for block in state.blocks where block.isOn || block.retiredLock?.isTimeLocked(at: now) == true {
+            add(block.runEndsAt, "run.\(block.id.uuidString)")
+            add(block.retiredLock?.engagedUntil, "lock.\(block.id.uuidString)")
         }
         var seen: Set<String> = []
-        for block in state.blocks where block.isOn {
-            guard case .windows(let windows) = block.schedule else { continue }
-            for window in windows where window.isValid {
-                let name = "window.\(window.start.minutes).\(window.end.minutes)"
-                if seen.insert(name).inserted {
-                    wakeups.append(Wakeup(name: name, start: window.start.components, end: window.end.components, repeats: true))
-                }
+        let on = state.blocks.filter(\.isOn), locks = state.lock.when == .schedule ? state.lock.windows : []
+        for window in locks + on.flatMap(\.schedule.windows) where window.isValid {
+            let name = "window.\(window.start.minutes).\(window.end.minutes)"
+            if seen.insert(name).inserted {
+                wakeups.append(Wakeup(name: name, start: window.start.components, end: window.end.components, repeats: true))
             }
         }
         // A daily look, for locks further out than iOS can time.
-        if state.blocks.contains(where: \.isOn) {
+        if !on.isEmpty || state.isLocked(at: now) || !locks.isEmpty {
             wakeups.append(Wakeup(name: "daily", start: DateComponents(hour: 0, minute: 0), end: DateComponents(hour: 23, minute: 59), repeats: true))
         }
         return Array(wakeups.prefix(limit))

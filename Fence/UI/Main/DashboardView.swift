@@ -326,7 +326,8 @@ enum DayPlan {
             }
             return spans.sorted { $0.start < $1.start }
         case .manual:
-            guard block.isEnabled, let ends = block.manualRunEndsAt, ends > now else { return [] }
+            guard block.isEnabled, let left = block.timeLeftInRun(at: now) else { return [] }
+            let ends = now.addingTimeInterval(left)
             let current = minutes(of: now, calendar: calendar)
             let end = calendar.isDate(ends, inSameDayAs: now) ? minutes(of: ends, calendar: calendar) : dayMinutes
             return [Span(start: current, end: max(current + 1, end))]
@@ -352,10 +353,11 @@ enum DayPlan {
         case .always:
             return block.lock.isLocked(at: now) ? block.lock.engagedUntil.map { $0.formatted(date: .omitted, time: .shortened) } : nil
         case .scheduled(let windows):
-            return windows.first { $0.contains(now) }.map { clock($0.end) }
+            let time = block.lock.time(at: now)
+            return windows.first { $0.contains(time) }.map { clock($0.end) }
         case .manual:
-            guard let ends = block.manualRunEndsAt, ends > now else { return nil }
-            return ends.formatted(date: .omitted, time: .shortened)
+            guard block.isRunning(at: now) else { return nil }
+            return block.manualRunEndsAt?.formatted(date: .omitted, time: .shortened)
         }
     }
 
@@ -364,11 +366,12 @@ enum DayPlan {
         let lockNote = block.isLocked(at: now) ? block.lockStatus(at: now) : nil
         switch block.schedule {
         case .scheduled(let windows):
-            if let window = windows.first(where: { $0.contains(now) }) {
+            let time = block.lock.time(at: now)
+            if let window = windows.first(where: { $0.contains(time) }) {
                 let start = Double(window.start.minutes), end = Double(window.end.minutes)
                 var length = end - start
                 if length <= 0 { length += dayMinutes }
-                var elapsed = minutes(of: now, calendar: calendar) - start
+                var elapsed = minutes(of: time, calendar: calendar) - start
                 if elapsed < 0 { elapsed += dayMinutes }
                 let left = max(0, length - elapsed)
                 return Guard(
@@ -382,8 +385,8 @@ enum DayPlan {
                 )
             }
         case .manual:
-            if let ends = block.manualRunEndsAt, ends > now {
-                let left = ends.timeIntervalSince(now) / 60
+            if let ends = block.manualRunEndsAt, let seconds = block.timeLeftInRun(at: now) {
+                let left = seconds / 60
                 return Guard(
                     block: block,
                     until: "until \(ends.formatted(date: .omitted, time: .shortened))",
@@ -857,10 +860,10 @@ private struct PeekingMascot: View {
         let size = MascotView.size(pointScale: Self.pointScale)
         let edge = MascotView.cardEdgeOffset(pointScale: Self.pointScale)
         ZStack(alignment: .top) {
-            MascotView(mood: mood, layer: .body, animates: !reduceMotion, start: start, pointScale: Self.pointScale)
+            MascotFigure(mood: mood, layer: .body, animates: !reduceMotion, start: start, pointScale: Self.pointScale)
                 .frame(width: size.width, height: edge, alignment: .top)
                 .clipped()
-            MascotView(mood: mood, layer: .hands, animates: !reduceMotion, start: start, pointScale: Self.pointScale)
+            MascotFigure(mood: mood, layer: .hands, animates: !reduceMotion, start: start, pointScale: Self.pointScale)
         }
         // As tall as the body above the edge, so the edge meets the tile's bottom; the hands
         // hang a little below and are cut there.

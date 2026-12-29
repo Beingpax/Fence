@@ -1,9 +1,12 @@
 import SwiftUI
 
+/// Lumi, or the Sunflower if that's who was picked in Settings.
 struct LumiView: View {
     let mood: MascotMood
     var scale: CGFloat = 1.1
     var layers: [MascotView.Layer] = [.body, .hands]
+    var character: MascotCharacter?
+    var fenceDepth: CGFloat?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
@@ -11,7 +14,7 @@ struct LumiView: View {
     var body: some View {
         ZStack {
             ForEach(Array(layers.enumerated()), id: \.offset) { _, layer in
-                MascotView(mood: mood, layer: layer, animates: !reduceMotion, start: start, pointScale: scale)
+                MascotFigure(mood: mood, layer: layer, animates: !reduceMotion, start: start, pointScale: scale, character: character, fenceDepth: fenceDepth)
             }
         }
         .accessibilityHidden(true)
@@ -53,12 +56,13 @@ struct LumiAtFence: View {
         let edge = MascotView.cardEdgeOffset(pointScale: scale)
         let top = (isUp ? height : 26) - 9
         let above = MascotView.size(pointScale: scale).height - edge
+        let depth = PicketFence.railDepth(height: height, picketWidth: picketWidth) - 9
         ZStack(alignment: .bottom) {
-            LumiView(mood: mood, scale: scale, layers: [.body])
+            LumiView(mood: mood, scale: scale, layers: [.body], fenceDepth: depth)
                 .offset(y: above - top)
                 .animation(move, value: isUp)
             PicketFence(isUp: isUp, light: light, picketWidth: picketWidth, height: height)
-            LumiView(mood: mood, scale: scale, layers: [.hands])
+            LumiView(mood: mood, scale: scale, layers: [.hands], fenceDepth: depth)
                 .offset(y: above - top)
                 .animation(move, value: isUp)
         }

@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct OnboardingView: View {
-    enum Page: Int, CaseIterable { case welcome, tryIt, access, choose, lock, done }
+    enum Page: Int, CaseIterable { case welcome, tryIt, access, choose, when, done }
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,8 +17,10 @@ struct OnboardingView: View {
     @State private var picking = false
     @State private var entry = SiteEntry()
     @State private var choosingPlace = false
+    @State private var settingHours = false
     @State private var asking = false
     @State private var problem: String?
+    @State private var isShut = false
     @State private var isUp = false
     @State private var ripple = 0
     @State private var hasArrived = false
@@ -37,15 +39,15 @@ struct OnboardingView: View {
                 case .tryIt: tryIt
                 case .access: access
                 case .choose: choose
-                case .lock, .done:
+                case .when, .done:
                     ZStack {
-                        lock.opacity(page == .done ? 0 : 1).accessibilityHidden(page == .done)
+                        when.opacity(page == .done ? 0 : 1).accessibilityHidden(page == .done)
                         if page == .done { finished.transition(.opacity) }
                     }
                 }
             }
             .transition(turning)
-            .id(page == .done ? .lock : page)
+            .id(page == .done ? .when : page)
         }
         .onAppear {
             #if DEBUG
@@ -56,11 +58,12 @@ struct OnboardingView: View {
         .familyActivityPicker(title: "What takes your time?", isPresented: $picking, selection: $block.selection)
         .sheet(isPresented: $choosingPlace) {
             NavigationStack {
-                PlacePicker(start: block.schedule.place) { place in
-                    withAnimation(.smooth) { block.schedule = .place(place); block.lock.method = .place }
-                }
+                PlacePicker(start: block.schedule.place) { place in withAnimation(.smooth) { block.schedule = .place(place) } }
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { choosingPlace = false } } }
             }
+        }
+        .fullScreenCover(isPresented: $settingHours) {
+            WeekPage("When it’s on", windows: block.schedule.windows) { hours in withAnimation(.smooth) { block.schedule = .windows(hours) } }
         }
         .fullScreenCover(isPresented: $practising) {
             PretendReach(app: reached) {
@@ -77,7 +80,7 @@ struct OnboardingView: View {
         case .tryIt: hasPractised ? .happy : .curious
         case .access: problem == nil ? .idle : .worried
         case .choose: block.isEmpty ? .thinking : .happy
-        case .lock: isUp ? .cheer : .proud
+        case .when: isUp ? .cheer : .proud
         case .done: .cheer
         }
     }
@@ -87,7 +90,7 @@ struct OnboardingView: View {
         case .welcome: .open
         case .tryIt: .dock
         case .access, .choose, .done: .sheet
-        case .lock: isUp ? .fence(height: largeType ? 160 : 250, size: largeType ? 0.6 : 1) : .sheet
+        case .when: isUp ? .fence(height: largeType ? 160 : 250, size: largeType ? 0.6 : 1) : .sheet
         }
     }
 
@@ -227,38 +230,73 @@ struct OnboardingView: View {
         .padding(.leading, 78).padding(.trailing, 6)
     }
 
-    private var lock: some View {
-        OnboardingPage(title: "How strong?", sheetTop: Binding(get: { sheetTop }, set: { if page != .done { sheetTop = $0 } }), drop: stageHeight - sheetTop, isGone: isUp, back: { go(.choose) }) {
+    private var when: some View {
+        OnboardingPage(title: "When should it be on?", sheetTop: Binding(get: { sheetTop }, set: { if page != .done { sheetTop = $0 } }), drop: stageHeight - sheetTop, isGone: isUp, back: { go(.choose) }) {
             VStack(spacing: 14) {
                 VStack(spacing: 14) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: largeType ? 1 : 2), spacing: 10) {
-                        ForEach(Array([LockMethod.duration, .untilTime, .typing, .place].enumerated()), id: \.element) { index, method in
-                            LockTile(method: method, isOn: block.lock.method == method) { choose(method) }.arrives(index)
-                        }
+                        tile("Always", "infinity", isOn: block.schedule == .always) { block.schedule = .always }.arrives(0)
+                        tile("On a schedule", "calendar", isOn: !block.schedule.windows.isEmpty) { settingHours = true }.arrives(1)
+                        tile("For a while", "timer", isOn: block.schedule.isTimer) { block.schedule = .timer(minutes: 50) }.arrives(2)
+                        tile("At a place", "location.fill", isOn: block.schedule.place != nil) { choosingPlace = true }.arrives(3)
                     }
-                    if [.duration, .untilTime].contains(block.lock.method) { LockSetting(lock: $block.lock).transition(.opacity) }
-                    if let place = block.schedule.place { placeRow(place).transition(.opacity) }
-                    Text(lockDetail).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).contentTransition(.opacity)
+                    switch block.schedule {
+                    case .timer(let minutes): length(minutes).transition(.opacity)
+                    case .windows(let hours): weekRow(hours).transition(.opacity)
+                    case .place(let place): placeRow(place).transition(.opacity)
+                    case .always, .timeAndPlace: EmptyView()
+                    }
+                    if isBlind { Text("Fence can’t see where you are. It needs Location set to Always, with Precise Location on.").font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading) }
                 }
                 .card()
-                Label("While it’s locked, apps can’t be deleted or installed, and the clock can’t be changed.", systemImage: "lock.shield.fill")
+                Label("While it’s on, only a long code switches it off. No App Store, no deleting apps, no changing the clock.", systemImage: "lock.shield.fill")
                     .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 6)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .arrives(4)
             }
-            .disabled(isUp)
         } footer: {
-            // Locked to a place Fence can't see would mean locked for good.
-            if !isBlind { LockButton(title: block.lockTitle, next: "Continue", leadsOn: true, lock: putUp, covered: { isUp = true }, leaving: finish) }
+            // On at a place Fence can't see would mean on for good.
+            if !isBlind {
+                let (on, hold) = model.turningOn(block)
+                SlideToLock(title: SlideToLock.title(for: hold, block: on, at: model.now), lock: putUp, done: finish)
+            }
             else if PlaceWatcher.shared.canAsk { BigButton(title: "Continue", leadsOn: true) { Task { await PlaceWatcher.shared.ask() } } }
             else { BigButton(title: "Open Settings", action: PlaceWatcher.openSettings) }
         }
+        .allowsHitTesting(!isShut)
+    }
+
+    private func tile(_ title: String, _ symbol: String, isOn: Bool, choose: @escaping () -> Void) -> some View {
+        WhenTile(title: title, symbol: symbol, isOn: isOn) {
+            Haptics.shared.tap()
+            withAnimation(.smooth(duration: 0.3), choose)
+        }
+    }
+
+    private func length(_ minutes: Int) -> some View {
+        SettingLine(title: "On for") {
+            Picker("On for", selection: Binding(get: { minutes }, set: { block.schedule = .timer(minutes: $0) })) {
+                ForEach(BlockSchedule.runs, id: \.self) { Text(BlockSchedule.length($0)).tag($0) }
+            }
+        }
+    }
+
+    private func weekRow(_ hours: [ScheduleWindow]) -> some View {
+        Button { settingHours = true } label: {
+            VStack(spacing: 0) {
+                WeekPreview(windows: hours, height: 70).padding([.horizontal, .top], 12).accessibilityHidden(true)
+                HStack { Text(hours.summary ?? "").font(.body.weight(.medium)); Spacer(); Text("Change").foregroundStyle(Palette.accent) }.padding(.horizontal, 14).frame(minHeight: 44)
+            }
+            .background(Palette.well)
+            .clipShape(.rect(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
     }
 
     private func placeRow(_ place: Place) -> some View {
         Button { choosingPlace = true } label: {
             VStack(spacing: 0) {
-                PlaceMap(place: place, height: 116)
+                PlaceMap(place: place, height: 92)
                 HStack { Text(place.title).font(.body.weight(.medium)); Spacer(); Text("Change").foregroundStyle(Palette.accent) }.padding(.horizontal, 14).frame(minHeight: 44)
             }
             .background(Palette.well)
@@ -268,8 +306,8 @@ struct OnboardingView: View {
     }
 
     private var finished: some View {
-        OnboardingPage(title: waitsForPlace == nil ? "The fence is up" : "You’re all set",
-                       subtitle: waitsForPlace.map { "It goes up when you get to \($0.title)." },
+        OnboardingPage(title: waitsFor == nil ? "The fence is up" : "You’re all set",
+                       subtitle: waitsFor.map { "It goes up \($0)." },
                        sheetTop: $sheetTop, risesFrom: stageHeight, showsMoreSky: true, back: nil) {
             RowsCard {
                 fact(BlockIcon(symbol: block.symbol, color: block.tint.color), block.name, model.block(block.id).map { model.summary($0).text })
@@ -305,7 +343,7 @@ struct OnboardingView: View {
 
     private func chosenAll() {
         guard addSite(), !block.isEmpty, block.tooMuch == nil else { return Haptics.shared.refuse() }
-        go(.lock)
+        go(.when)
     }
 
     @discardableResult private func addSite() -> Bool { withAnimation(.smooth(duration: 0.3)) { entry.add(to: &block.sites) } }
@@ -326,37 +364,24 @@ struct OnboardingView: View {
         }
     }
 
-    private func choose(_ method: LockMethod) {
-        Haptics.shared.tap()
-        guard method != .place else { return choosingPlace = true }
-        withAnimation(.smooth(duration: 0.3)) { block.lock.method = method; block.schedule = .always }
-    }
+    private var isBlind: Bool { block.schedule.place != nil && !model.canSeePlaces }
 
-    private var lockDetail: String {
-        guard block.lock.method == .place, let place = block.schedule.place else {
-            return block.lock.method == .typing ? "Type a long code to switch it off." : "Until then, no way to switch it off."
-        }
-        guard !isBlind else { return "Fence can’t see where you are. It needs Location set to Always, with Precise Location on." }
-        return "It’s on whenever you’re at \(place.title), and can’t be switched off while you’re there."
-    }
-
-    private var isBlind: Bool { block.lock.method == .place && !model.canSeePlaces }
-
-    private var waitsForPlace: Place? {
-        guard let saved = model.block(block.id), !saved.isActive(at: model.now) else { return nil }
-        return saved.schedule.place
-    }
+    private var waitsFor: String? { model.block(block.id)?.locksWhen(from: model.now) }
 
     private func putUp() -> LockWords {
+        isShut = true
         model.putUpFirstFence(block)
-        return (model.block(block.id) ?? block).lockWords(at: .now)
+        let on = model.block(block.id) ?? block
+        return LockWords(hold: model.hold(on: on), block: on, at: .now)
     }
 
     private func finish() {
+        isUp = true
         Task {
-            try? await Task.sleep(for: .seconds(0.2))
+            // Once the fence is standing.
+            try? await Task.sleep(for: .seconds(0.6))
             ripple += 1
-            try? await Task.sleep(for: .seconds(0.7))
+            try? await Task.sleep(for: .seconds(1.1))
             withAnimation(.easeInOut(duration: 0.45)) { page = .done }
         }
     }
@@ -404,7 +429,12 @@ private struct OnboardingPage<Content: View, Footer: View>: View {
             .onAppear { withAnimation(FenceStage.glide(reduceMotion)) { hasRisen = true } }
             .opacity(isGone ? 0 : 1)
             .animation(FenceStage.glide(reduceMotion), value: isGone)
-            .safeAreaBar(edge: .bottom) { footer.padding(.horizontal, 20).padding(.bottom, 10).padding(.top, 8).column() }
+            // Its blur would show as a pale band while the page leaves.
+            .scrollEdgeEffectHidden(isGone, for: .bottom)
+            .safeAreaBar(edge: .bottom) {
+                footer.padding(.horizontal, 20).padding(.bottom, 10).padding(.top, 8).column()
+                    .opacity(isGone ? 0 : 1).animation(.easeOut(duration: 0.25), value: isGone)
+            }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { sheetTop = $0 }
         }
     }
@@ -432,16 +462,17 @@ private struct PageTitle: View {
     }
 }
 
-private struct LockTile: View {
-    let method: LockMethod
+private struct WhenTile: View {
+    let title: String
+    let symbol: String
     let isOn: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: method.symbol).font(.title3.weight(.semibold)).foregroundStyle(isOn ? .white : Palette.accent).frame(height: 24).symbolEffect(.bounce, value: isOn)
-                Text(method == .place ? "At a place" : method.title).font(.rounded(.subheadline, .semibold))
+                Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(isOn ? .white : Palette.accent).frame(height: 24).symbolEffect(.bounce, value: isOn)
+                Text(title).font(.rounded(.subheadline, .semibold))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
@@ -450,25 +481,5 @@ private struct LockTile: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
-private struct LockSetting: View {
-    @Binding var lock: BlockLock
-
-    var body: some View {
-        HStack {
-            if lock.method == .untilTime {
-                Text("Locked until")
-                Spacer()
-                DatePicker("Locked until", selection: Binding(get: { lock.untilTime.date(on: .now) }, set: { lock.untilTime = TimeOfDay(date: $0) }), displayedComponents: .hourAndMinute).labelsHidden()
-            } else {
-                Text("Locked for")
-                Spacer()
-                Picker("Locked for", selection: $lock.duration) { ForEach(BlockLock.durations, id: \.self) { Text(BlockLock.name($0)).tag($0) } }
-            }
-        }
-        .frame(minHeight: 44)
-        .tint(Palette.accentSolid)
     }
 }

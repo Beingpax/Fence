@@ -1,13 +1,5 @@
 import SwiftUI
 
-/// Who the mascot is. Named on 26 Nov 2026 at the user's request so onboarding can talk
-/// about it as a character ("Lumi taps you on the shoulder"), not a card that slides in.
-/// Lumi, for light: the bulb on its antenna glows with its mood.
-/// One place, so a rename is one line.
-enum Mascot {
-    static let name = "Lumi"
-}
-
 /// What the mascot is feeling. Every mood from the studies (`Studies/mascot-compare.html`),
 /// grouped as they are there. Each card picks the one that fits its words, so the same kind
 /// of card can wear different moods: a drift hint is curious, then cheeky, then worried; a
@@ -86,7 +78,10 @@ enum MascotMood: String, CaseIterable, Equatable, Sendable {
     }
 }
 
-/// Fence's mascot: a marigold creature with round ears, white mitten hands and an antenna
+/// Lumi drawn in code: the stand-in if a picture is missing. Both apps show `MascotFigure`,
+/// in the same box and with the same moods.
+///
+/// A marigold creature with round ears, white mitten hands and an antenna
 /// whose bulb carries the mood. It peeks over the top of the nudge card and holds its edge.
 ///
 /// Chosen from HTML studies (`Studies/mascot-compare.html`, "Classic") over a glossy 3D
@@ -127,9 +122,9 @@ struct MascotView: View {
     static let scale: CGFloat = 1.2
     /// The drawable area in design units, with the body's centre at the origin. Wide enough
     /// for a raised hand, tall enough for the antenna's glow.
-    private static let box = CGRect(x: -82, y: -94, width: 164, height: 146)
+    nonisolated static let box = CGRect(x: -82, y: -94, width: 164, height: 146)
     /// Where the card's top edge falls, in design units.
-    private static let cardEdge: CGFloat = 38
+    static let cardEdge: CGFloat = 38
 
     static var size: CGSize { CGSize(width: box.width * scale, height: box.height * scale) }
     /// Distance from the top of the view to the card's top edge, in points.
@@ -187,7 +182,7 @@ struct MascotView: View {
 // MARK: - Moods
 
 /// Every expression is a handful of numbers. The rig draws whatever they say.
-private struct MascotPose {
+struct MascotPose {
     enum Pulse { case gentle, cross }
 
     // Body and motion
@@ -245,7 +240,7 @@ private struct MascotPose {
     var handsIn = 0.0
 }
 
-private extension MascotMood {
+extension MascotMood {
     // The study's mood table, in the same order. Its classic-only numbers (ears, brows,
     // eyes, mouth) and shared numbers (motion, effects, hands) are merged into one pose.
     var pose: MascotPose {
@@ -341,6 +336,50 @@ private extension Color {
     }
 }
 
+// MARK: - Idle motion
+
+/// When the mascot blinks, glances and flicks its antenna, `t` seconds in.
+enum MascotIdle {
+    private static let seed = 1.7
+
+    /// Blinks on a jittered schedule, roughly every third a quick double. A fixed interval
+    /// reads as a metronome.
+    static func blink(at t: Double) -> Double {
+        let base = 3.6, duration = 0.14
+        let index = (t / base).rounded(.down)
+        let noise = abs((sin(index * 12.9898 + seed) * 43758.5453).truncatingRemainder(dividingBy: 1))
+        let local = t - index * base - noise * 2.4
+        var amount = 0.0
+        if local >= 0, local <= duration { amount = sin(local / duration * .pi) }
+        if noise > 0.66 {
+            let second = local - duration * 1.9
+            if second >= 0, second <= duration { amount = max(amount, sin(second / duration * .pi)) }
+        }
+        return amount
+    }
+
+    /// Quick glances that snap and hold. Eyes that only glide look painted on.
+    static func saccade(at t: Double) -> CGSize {
+        let base = 2.4
+        let index = (t / base).rounded(.down)
+        let local = t - index * base
+        let nx = (sin(index * 91.17 + seed) * 7919.3).truncatingRemainder(dividingBy: 1)
+        let ny = (sin(index * 47.31) * 3571.7).truncatingRemainder(dividingBy: 1)
+        let travel = min(1, local / 0.07)
+        let settle = local > base * 0.6 ? max(0, 1 - (local - base * 0.6) / 0.5) : 1
+        return CGSize(width: nx * 0.22 * travel * settle, height: ny * 0.14 * travel * settle)
+    }
+
+    /// The antenna's occasional flick, on its own jittered schedule.
+    static func twitch(at t: Double) -> Double {
+        let base = 4.7
+        let index = (t / base).rounded(.down)
+        let noise = abs((sin(index * 3.77 + seed) * 9187.1).truncatingRemainder(dividingBy: 1))
+        let local = t - index * base - noise * 3
+        return local > 0 && local < 0.25 && noise > 0.35 ? sin(local / 0.25 * .pi) : 0
+    }
+}
+
 // MARK: - Drawing
 
 /// One frame of the mascot. A value type built per frame from the pose and the clock.
@@ -352,7 +391,6 @@ private struct MascotRig {
     let cardEdge: Double
 
     private typealias P = MascotPalette
-    private static let seed = 1.7
     /// The study's scene units per design unit.
     private static let scene = 1.9
     private static let body = Self.superellipse(rx: 48, ry: 36, power: 3.1, centerY: 8)
@@ -410,7 +448,7 @@ private struct MascotRig {
         let droop = max(0, min(1, pose.antennaDroop))
         var antenna = context
         antenna.translateBy(x: 0, y: -25)
-        antenna.rotate(by: .radians(sin(t * 1.8) * 0.12 * (1 - droop * 0.6) + droop + twitch(at: t) * 0.25 + pose.look.x * 0.08))
+        antenna.rotate(by: .radians(sin(t * 1.8) * 0.12 * (1 - droop * 0.6) + droop + MascotIdle.twitch(at: t) * 0.25 + pose.look.x * 0.08))
         let tip = CGPoint(x: droop * 9, y: -31 + droop * 9)
 
         var stalk = Path()
@@ -455,8 +493,8 @@ private struct MascotRig {
 
     private func drawFace(in context: inout GraphicsContext) {
         let p = pose
-        let blink = blink(at: t)
-        let glance = saccade(at: t)
+        let blink = MascotIdle.blink(at: t)
+        let glance = MascotIdle.saccade(at: t)
         let lookX = max(-1, min(1, p.look.x + glance.width))
         let lookY = max(-1, min(1, p.look.y + glance.height))
 
@@ -704,45 +742,6 @@ private struct MascotRig {
             context.fill(part, with: .color(P.hand))
             context.stroke(part, with: .color(P.ink), lineWidth: 2.7)
         }
-    }
-
-    // MARK: Idle motion
-
-    /// Blinks on a jittered schedule, roughly every third a quick double. A fixed interval
-    /// reads as a metronome.
-    private func blink(at t: Double) -> Double {
-        let base = 3.6, duration = 0.14
-        let index = (t / base).rounded(.down)
-        let noise = abs((sin(index * 12.9898 + Self.seed) * 43758.5453).truncatingRemainder(dividingBy: 1))
-        let local = t - index * base - noise * 2.4
-        var amount = 0.0
-        if local >= 0, local <= duration { amount = sin(local / duration * .pi) }
-        if noise > 0.66 {
-            let second = local - duration * 1.9
-            if second >= 0, second <= duration { amount = max(amount, sin(second / duration * .pi)) }
-        }
-        return amount
-    }
-
-    /// Quick glances that snap and hold. Eyes that only glide look painted on.
-    private func saccade(at t: Double) -> CGSize {
-        let base = 2.4
-        let index = (t / base).rounded(.down)
-        let local = t - index * base
-        let nx = (sin(index * 91.17 + Self.seed) * 7919.3).truncatingRemainder(dividingBy: 1)
-        let ny = (sin(index * 47.31) * 3571.7).truncatingRemainder(dividingBy: 1)
-        let travel = min(1, local / 0.07)
-        let settle = local > base * 0.6 ? max(0, 1 - (local - base * 0.6) / 0.5) : 1
-        return CGSize(width: nx * 0.22 * travel * settle, height: ny * 0.14 * travel * settle)
-    }
-
-    /// The antenna's occasional flick, on its own jittered schedule.
-    private func twitch(at t: Double) -> Double {
-        let base = 4.7
-        let index = (t / base).rounded(.down)
-        let noise = abs((sin(index * 3.77 + Self.seed) * 9187.1).truncatingRemainder(dividingBy: 1))
-        let local = t - index * base - noise * 3
-        return local > 0 && local < 0.25 && noise > 0.35 ? sin(local / 0.25 * .pi) : 0
     }
 
     // MARK: Geometry

@@ -54,8 +54,8 @@ struct RootView: View {
             Tab("Journal", systemImage: "book.fill", value: AppTab.journal) { JournalView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(item: $model.locking) { LockSheet(block: $0).environment(model) }
-        .sheet(item: $model.unlocking) { UnlockSheet(block: $0).environment(model) }
+        .sheet(item: $model.locking) { LockSheet($0, lock: model.state.lock).environment(model) }
+        .sheet(item: $model.unlocking) { what in UnlockSheet(what, hold: what.block.map(model.hold) ?? model.state.hold(at: model.now)).environment(model) }
         .onOpenURL { url in if let tab = AppTab(rawValue: url.host() ?? "") { model.tab = tab } }
     }
 }

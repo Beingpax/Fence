@@ -237,6 +237,7 @@ func checkEnforcement() throws {
 do { try checkEnforcement() } catch { check("isolated process checks: \(error)", false) }
 
 print("Restart lock")
+@MainActor
 func checkRestartLock() throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -261,9 +262,10 @@ func checkRestartLock() throws {
     earlier.lock.engagedUntilRestart = true
     earlier.lock.engagedBootSessionID = "an-earlier-boot"
     earlier.lock.engagedAtBootTime = Date(timeIntervalSince1970: 0)
-    var saved = relaunched.blocks
-    saved.append(earlier)
-    try JSONEncoder().encode(saved).write(to: file, options: .atomic)
+    // Sealed as Fence would: a plain edit is refused while a lock is held.
+    var sealed = SealedFile<[Block]>(url: file, empty: [])
+    _ = try sealed.reload { _ in false }
+    try sealed.save(relaunched.blocks + [earlier])
     let afterReboot = BlockStore(fileURL: file)
     let released = afterReboot.block(id: earlier.id)
     check("a restart releases the lock", released?.isLocked() == false)
@@ -273,6 +275,132 @@ func checkRestartLock() throws {
           afterReboot.block(id: thisBoot.id)?.isLocked() == true)
 }
 do { try checkRestartLock() } catch { check("restart lock checks: \(error)", false) }
+
+print("Saved file")
+@MainActor
+func checkSavedFile() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let file = directory.appending(path: "blocks.json")
+    let backup = directory.appending(path: "blocks.backup.json")
+    func sealedLines() -> [Substring] { ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n", maxSplits: 1) }
+
+    // A save from before seals is taken as it is, and sealed.
+    var older = Block(name: "Older save")
+    older.list.hosts = ["x.com"]
+    try JSONEncoder().encode([older]).write(to: file, options: .atomic)
+    let store = BlockStore(fileURL: file)
+    check("an older save still opens", store.block(id: older.id)?.list.hosts == ["x.com"])
+    check("and is sealed, with a second copy", sealedLines().first?.hasPrefix("fence-seal ") == true
+          && FileManager.default.fileExists(atPath: backup.path))
+
+    // Nothing locked: an edit by hand stands, as it would in the app.
+    var edited = older
+    edited.list.hosts = ["x.com", "reddit.com"]
+    try JSONEncoder().encode([edited]).write(to: file, options: .atomic)
+    store.refreshFromDisk()
+    check("an edit by hand stands while nothing is locked", store.block(id: older.id)?.list.hosts.count == 2)
+
+    var locked = store.blocks[0]
+    locked.lock.method = .duration
+    check("the lock method saves", store.update(locked))
+    _ = store.setEnabled(true, for: locked.id)
+
+    try FileManager.default.removeItem(at: file)
+    store.refreshFromDisk()
+    check("deleting the file changes nothing", store.block(id: locked.id)?.isLocked() == true)
+    check("and it's put back", FileManager.default.fileExists(atPath: file.path))
+
+    try FileManager.default.removeItem(at: file)
+    check("a relaunch finds the second copy", BlockStore(fileURL: file).block(id: locked.id)?.isLocked() == true)
+
+    var loosened = store.blocks
+    loosened[0].isEnabled = false
+    loosened[0].lock = BlockLock()
+    try JSONEncoder().encode(loosened).write(to: file, options: .atomic)
+    check("an edit by hand can't end a lock, even across a relaunch",
+          BlockStore(fileURL: file).block(id: locked.id)?.isLocked() == true)
+    store.refreshFromDisk()
+    check("or while Fence is running", store.block(id: locked.id)?.isLocked() == true)
+
+    let text = try String(contentsOf: file, encoding: .utf8)
+    try text.replacingOccurrences(of: "reddit.com", with: "example.com").write(to: file, atomically: true, encoding: .utf8)
+    store.refreshFromDisk()
+    check("changing a sealed save breaks its seal", store.block(id: locked.id)?.list.hosts.contains("reddit.com") == true)
+
+    let before = try Data(contentsOf: file)
+    store.recordTrigger(id: locked.id)
+    try before.write(to: file, options: .atomic)
+    store.refreshFromDisk()
+    check("an earlier save can't be put back over a newer one", store.block(id: locked.id)?.stats.timesTriggered == 1)
+
+    let empty = BlockStore(fileURL: directory.appending(path: "new/blocks.json"))
+    check("a first launch starts with nothing", empty.blocks.isEmpty)
+}
+do { try checkSavedFile() } catch { check("saved file checks: \(error)", false) }
+
+print("Saved list edits")
+@MainActor
+func checkSavedLists() throws {
+    let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + "-lists.json")
+    let backup = file.deletingPathExtension().appendingPathExtension("backup.json")
+    defer {
+        PreMadeLists.isHeld = { false }
+        for url in [file, backup, file.appendingPathExtension("lock")] { try? FileManager.default.removeItem(at: url) }
+    }
+    func open() -> [String] {
+        PreMadeLists(fileURL: file, catalog: WebsiteCategoryCatalog(url: nil), lookup: { _ in WebsiteCategoryCatalog(url: nil) })
+            .addedWords(in: .news)
+    }
+    let lists = PreMadeLists(fileURL: file, catalog: WebsiteCategoryCatalog(url: nil), lookup: { _ in WebsiteCategoryCatalog(url: nil) })
+    check("a list edit saves", lists.addWord("gossip", to: .news) == nil && open() == ["gossip"])
+
+    PreMadeLists.isHeld = { true }
+    try FileManager.default.removeItem(at: file)
+    check("deleting a list in use changes nothing", open() == ["gossip"])
+    check("and it's put back", FileManager.default.fileExists(atPath: file.path))
+    try Data("{}".utf8).write(to: file, options: .atomic)
+    check("nor does emptying it by hand", open() == ["gossip"])
+    PreMadeLists.isHeld = { false }
+    try Data("{}".utf8).write(to: file, options: .atomic)
+    check("with nothing locked, that edit stands", open().isEmpty)
+}
+do { try checkSavedLists() } catch { check("saved list checks: \(error)", false) }
+
+print("Clock changes")
+@MainActor
+func checkClock() {
+    check("time passing normally needs no correction", ClockAnchor.correction(elapsed: 3600, clockMoved: 3600) == 0)
+    check("nor does a small difference", ClockAnchor.correction(elapsed: 3600, clockMoved: 3630) == 0)
+    check("the allowance grows with time", ClockAnchor.correction(elapsed: 30 * 86400, clockMoved: 30 * 86400 + 300) == 0)
+    check("setting the clock ahead is undone", ClockAnchor.correction(elapsed: 60, clockMoved: 7260) == -7200)
+    check("and so is setting it back", ClockAnchor.correction(elapsed: 7200, clockMoved: 0) == 7200)
+
+    guard let now = ClockAnchor.now() else { return check("this Mac names its boot session", false) }
+    // As if the clock had been set three hours ahead a moment after locking.
+    var moved = now
+    moved.time = now.time.addingTimeInterval(-3 * 3600)
+    var lock = BlockLock()
+    lock.method = .duration
+    lock.engagedUntil = moved.time.addingTimeInterval(2 * 3600)
+    check("without an anchor the clock ends the lock", !lock.isLocked())
+    lock.anchor = moved
+    check("with one it holds", lock.isLocked() && !lock.hasEnded(at: Date()))
+    check("and still ends after two real hours", !lock.isLocked(at: Date().addingTimeInterval(2 * 3600 + 5)))
+    var restarted = moved
+    restarted.bootSessionID = "an-earlier-boot"
+    lock.anchor = restarted
+    check("after a restart the clock is trusted again", !lock.isLocked())
+
+    var run = Block(name: "Timed run")
+    run.schedule = .manual(minutes: 60)
+    run.isEnabled = true
+    run.manualRunEndsAt = moved.time.addingTimeInterval(3600)
+    run.lock.anchor = moved
+    check("a locked timed run keeps going too", run.isActive())
+}
+checkClock()
 
 @MainActor
 func checkListWords() {

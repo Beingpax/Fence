@@ -3,10 +3,10 @@ import Foundation
 import ManagedSettings
 
 /// Launch arguments for trying screens in debug builds, with files of their own that block nothing:
-/// `-debugSeed demo|locked|off|many|place|empty`, `-debugReset YES`, `-debugAuthorized YES|NO`, `-debugBlind YES`,
-/// `-debugTab journal`, `-debugSheet lock|unlock|code|edit|new|settings`, `-debugPage 0…5`, `-debugOpen YES`,
-/// `-debugPause YES|real`, `-debugPauseAfter 5`, `-debugPlace snowy-ridge`, `-debugLight morning`,
-/// `-debugStep question|habit|needed|waiting|open|failed|reward|when|lock|place`.
+/// `-debugSeed demo|locked|code|off|many|place|empty`, `-debugReset YES`, `-debugAuthorized YES|NO`, `-debugBlind YES`,
+/// `-debugTab journal`, `-debugSheet lock|hand|unlock|code|protect|edit|new|settings`, `-debugPage 0…5`, `-debugOpen YES`,
+/// `-debugPause YES|real`, `-debugPauseAfter 5`, `-debugPlace snowy-ridge`, `-debugLight morning`, `-debugMascot sunflower`,
+/// `-debugStep question|habit|needed|waiting|open|failed|reward|when|hours|place`.
 @MainActor
 enum DebugLaunch {
     static let looksAuthorized = UserDefaults.standard.object(forKey: "debugAuthorized") == nil ? nil : UserDefaults.standard.bool(forKey: "debugAuthorized")
@@ -35,6 +35,7 @@ enum DebugLaunch {
         }
         guard let seed = arguments.string(forKey: "debugSeed") else { return }
         Shared.defaults.set(true, forKey: Preference.onboardedKey)
+        Shared.defaults.set(arguments.string(forKey: "debugMascot"), forKey: MascotCharacter.storageKey)
         state(seed).save()
         Shared.remove(Journal.file)
         Shared.remove(AccessGrant.file)
@@ -48,9 +49,10 @@ enum DebugLaunch {
         let arguments = UserDefaults.standard
         if let tab = arguments.string(forKey: "debugTab").flatMap(AppTab.init) { model.tab = tab }
         switch arguments.string(forKey: "debugSheet") {
-        case "lock": model.locking = model.state.blocks.last.map { var block = $0; block.lock.method = .duration; return block }
-        case "unlock": model.unlocking = model.state.blocks.first
-        case "code": model.unlocking = model.state.blocks.last
+        case "lock": model.locking = model.state.blocks.last.map(Lockable.block)
+        case "hand": model.locking = .fence
+        case "unlock": model.unlocking = model.state.blocks.first.map(Lockable.block)
+        case "code": model.unlocking = model.state.blocks.last.map(Lockable.block)
         default: break
         }
         if let kind = arguments.string(forKey: "debugPause") { model.present(PauseRequest(isPractice: kind != "real")) }
@@ -62,21 +64,20 @@ enum DebugLaunch {
         var state = FenceState()
         guard seed != "empty" else { return state }
         var feeds = FenceBlock(name: "Distractions", symbol: "hand.raised.fill", tint: .indigo, sites: ["instagram.com", "youtube.com", "x.com"])
-        feeds.lock.method = seed == "locked" ? .duration : .none
         feeds.switchOn(at: .now)
         var evenings = FenceBlock(name: "Evenings", symbol: "moon.stars.fill", tint: .purple, sites: ["example.com"],
                                   schedule: .windows([ScheduleWindow(days: Set(Weekday.allCases), start: TimeOfDay(hour: 21), end: TimeOfDay(hour: 7))]))
-        evenings.lock.method = .none
         evenings.switchOn(at: .now)
-        var deep = FenceBlock(name: "Deep work", symbol: "brain.head.profile", tint: .teal, sites: ["example.org"], schedule: .timer(minutes: 50))
-        deep.lock.method = .none
+        let deep = FenceBlock(name: "Deep work", symbol: "brain.head.profile", tint: .teal, sites: ["example.org"], schedule: .timer(minutes: 50))
         state.blocks = [feeds, evenings, deep]
+        // By hand and not locked, unless it's asked for.
+        state.lock.when = seed == "code" ? .withBlocks : .byHand
+        if seed == "locked" { (state.lock.wayOut, state.lock.engagedUntil) = (.waiting, state.lock.deadline(from: .now)) }
         switch seed {
         case "off": for index in state.blocks.indices { state.blocks[index].isOn = false }
         case "many": state.blocks += ["Shopping", "Games with the long name", "News"].map { FenceBlock(name: $0, symbol: "cart.fill", tint: .orange, sites: ["example.net"]) }
         case "place":
             var gym = FenceBlock(name: "Gym", symbol: "dumbbell.fill", tint: .orange, sites: ["example.net"], schedule: .place(Place(name: "the gym", latitude: 0, longitude: 0)))
-            gym.lock.method = .none
             gym.switchOn(at: .now)
             state.blocks = [gym]
         default: break

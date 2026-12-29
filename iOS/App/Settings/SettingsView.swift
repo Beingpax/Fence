@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(Preference.soundsKey, store: Shared.defaults) private var sounds = true
     @AppStorage(Preference.hapticsKey, store: Shared.defaults) private var haptics = true
     @AppStorage(Preference.notificationsKey, store: Shared.defaults) private var wantsNotifications = true
+    @AppStorage(MascotCharacter.storageKey, store: MascotCharacter.store) private var mascot = MascotCharacter.lumi
     @State private var notifications = UNAuthorizationStatus.notDetermined
 
     var body: some View {
@@ -23,6 +24,7 @@ struct SettingsView: View {
                         Toggle(isOn: Binding(get: { notifications == .authorized && wantsNotifications }, set: { setNotifications($0) })) { row("Notifications", "bell.fill", .red) }
                             .accessibilityHint("When your few minutes are up, and a kind word when you close something").cardRow()
                     }
+                    mascots
                     practice
                 }
                 .padding(.horizontal, Metrics.side).padding(.vertical, 12)
@@ -35,6 +37,19 @@ struct SettingsView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
             .task(id: scenePhase) { await readNotifications() }
         }
+    }
+
+    private var mascots: some View {
+        let layout = largeType ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        return VStack(alignment: .leading, spacing: 14) {
+            CardTitle("Mascot")
+            layout {
+                ForEach(MascotCharacter.allCases) { character in
+                    MascotTile(character: character, isOn: character == mascot) { mascot = character }
+                }
+            }
+        }
+        .card()
     }
 
     private var practice: some View {
@@ -62,5 +77,47 @@ struct SettingsView: View {
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             await readNotifications()
         }
+    }
+}
+
+/// Behind the tile's label, as it is behind every sheet.
+private struct MascotTile: View {
+    let character: MascotCharacter
+    let isOn: Bool
+    let action: () -> Void
+
+    private static let scale: CGFloat = 0.85
+    private static let headroom: CGFloat = 6
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous), edge = MascotView.cardEdgeOffset(pointScale: Self.scale)
+        Button { Haptics.shared.tap(); action() } label: {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: edge + Self.headroom)
+                    .overlay(alignment: .top) { figure(.body) }
+                    .clipped()
+                HStack(spacing: 6) {
+                    Image(systemName: isOn ? "checkmark.circle.fill" : "circle").foregroundStyle(isOn ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.tertiary))
+                        .contentTransition(.symbolEffect(.replace))
+                    Text(character.name).foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .font(.rounded(.headline, .semibold))
+                .padding(.horizontal, 8).padding(.top, 18).padding(.bottom, 12)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Palette.card)
+            }
+            .overlay(alignment: .top) { figure(.hands) }
+            .background(Palette.well)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(isOn ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Color.primary.opacity(0.12)), lineWidth: isOn ? 3 : 1) }
+            .contentShape(shape)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(character.name)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func figure(_ layer: MascotView.Layer) -> some View {
+        LumiView(mood: .idle, scale: Self.scale, layers: [layer], character: character).offset(y: Self.headroom)
     }
 }

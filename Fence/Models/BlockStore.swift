@@ -7,22 +7,24 @@ import os.log
 ///
 /// Both processes cache the block list. Each committed edit reloads the latest version
 /// under a file lock so a dashboard edit cannot overwrite a lock or trigger count.
+/// Deleting or hand-editing the file doesn't end a lock: see `SealedFile`.
 @MainActor
 @Observable
 final class BlockStore {
     nonisolated private static let log = Logger(subsystem: AppIdentity.bundleID, category: "BlockStore")
     private(set) var blocks: [Block] = []
 
-    @ObservationIgnored private let fileURL: URL?
-    @ObservationIgnored private var revision: UInt64?
+    /// `nil` keeps everything in memory.
+    @ObservationIgnored private var file: SealedFile<[Block]>?
     @ObservationIgnored private var unlockChallenges: [Block.ID: String] = [:]
     @ObservationIgnored var onCommit: (() -> Void)?
 
     init(fileURL: URL? = FenceInstallation.supportDirectory.appending(path: "blocks.json")) {
-        self.fileURL = fileURL
+        file = fileURL.map { SealedFile(url: $0, empty: []) }
         refreshFromDisk()
         transaction(or: ()) {
             resolveRestartLocks()
+            anchorLocks()
             expireFinishedRuns()
         }
     }
@@ -31,26 +33,20 @@ final class BlockStore {
         self.init(fileURL: loadFromDisk ? FenceInstallation.supportDirectory.appending(path: "blocks.json") : nil)
     }
 
-    /// Atomic replacement gives each committed version a different inode.
-    private func reload(_ url: URL) throws {
-        var info = stat()
-        guard stat(url.path, &info) == 0 else {
-            if errno == ENOENT {
-                if !blocks.isEmpty { blocks = [] }
-                revision = nil
-                return
-            }
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        guard revision != info.st_ino else { return }
-        let latest = try JSONDecoder().decode([Block].self, from: Data(contentsOf: url))
-        if latest != blocks { blocks = latest }
-        revision = info.st_ino
+    /// Takes in the newest save. Returns whether the file has to be written again.
+    private func reload() throws -> Bool {
+        guard file != nil else { return false }
+        let needsSaving = try file!.reload { newest in !newest.contains { $0.isLocked() } }
+        if let latest = file?.value, latest != blocks { blocks = latest }
+        return needsSaving
     }
 
     func refreshFromDisk() {
-        guard let fileURL else { return }
-        do { try reload(fileURL) } catch {
+        guard file != nil else { return }
+        do {
+            // An empty transaction puts back a file that was deleted or changed by hand.
+            if try reload() { transaction(or: ()) {} }
+        } catch {
             Self.log.error("Could not read blocks: \(error.localizedDescription, privacy: .public)")
         }
         refreshActivity()
@@ -58,33 +54,25 @@ final class BlockStore {
 
     private func transaction<T>(or failure: T, _ edit: () -> T) -> T {
         defer { refreshActivity() }
-        guard let fileURL else { return edit() }
+        guard let lock = file?.lock else { return edit() }
         do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let lock = try ProcessLease(url: fileURL.appendingPathExtension("lock"), wait: true)
+            let lease = try lock()
             let previous: [Block]
             let result: T
             do {
-                defer { lock.release() }
-                try reload(fileURL)
+                defer { lease.release() }
+                let needsSaving = try reload()
                 previous = blocks
                 result = edit()
-                guard blocks != previous else { return result }
+                guard needsSaving || blocks != previous else { return result }
                 do {
-                    let encoder = JSONEncoder()
-                    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-                    let data = try encoder.encode(blocks)
-                    try data.write(to: fileURL, options: .atomic)
+                    try file!.save(blocks)
                 } catch {
                     blocks = previous
                     throw error
                 }
-                // Still under the lock, so this is the version just written. Remembering it
-                // spares the next refresh from decoding what is already in memory.
-                var written = stat()
-                revision = stat(fileURL.path, &written) == 0 ? written.st_ino : nil
             }
-            onCommit?()
+            if blocks != previous { onCommit?() }
             return result
         } catch {
             Self.log.error("Could not commit block change: \(error.localizedDescription, privacy: .public)")
@@ -166,12 +154,19 @@ final class BlockStore {
             updated.lock.engagedUntilRestart = current.lock.engagedUntilRestart
             updated.lock.engagedAtBootTime = current.lock.engagedAtBootTime
             updated.lock.engagedBootSessionID = current.lock.engagedBootSessionID
+            updated.lock.anchor = current.lock.anchor
             if updated.isEnabled && !updated.lock.hasSameSettings(as: current.lock) {
                 engageLock(on: &updated, now: now)
             }
             blocks[index] = updated
             return true
         }
+    }
+
+    /// Whether saving this locks it there and then: it's on, and its lock changed.
+    func locksWhenSaved(_ block: Block) -> Bool {
+        guard let current = self.block(id: block.id), current.isEnabled, block.lock.method != .none else { return false }
+        return (current.schedule.isManual || !block.schedule.isManual) && !block.lock.hasSameSettings(as: current.lock)
     }
 
     /// While locked, the only edits allowed are ones that make the block stricter or
@@ -243,6 +238,7 @@ final class BlockStore {
 
     private func engageLock(on block: inout Block, now: Date) {
         clearEngagement(&block.lock)
+        if block.lock.method != .none { block.lock.anchor = ClockAnchor.now() }
         switch block.lock.method {
         case .none, .randomString:
             break
@@ -251,7 +247,7 @@ final class BlockStore {
         case .restart:
             block.lock.engagedUntilRestart = true
             block.lock.engagedAtBootTime = Self.bootTime()
-            block.lock.engagedBootSessionID = Self.bootSessionID
+            block.lock.engagedBootSessionID = ClockAnchor.currentBootSessionID
         }
     }
 
@@ -260,6 +256,7 @@ final class BlockStore {
         lock.engagedUntilRestart = false
         lock.engagedAtBootTime = nil
         lock.engagedBootSessionID = nil
+        lock.anchor = nil
     }
 
     private func endRun(_ block: inout Block) {
@@ -317,7 +314,7 @@ final class BlockStore {
     /// that ended while the Mac was off is retired next, by `expireFinishedRuns`.
     private func resolveRestartLocks() {
         let currentBoot = Self.bootTime()
-        let bootSessionID = Self.bootSessionID
+        let bootSessionID = ClockAnchor.currentBootSessionID
         for index in blocks.indices where blocks[index].lock.engagedUntilRestart {
             var block = blocks[index]
             let restarted: Bool
@@ -340,6 +337,14 @@ final class BlockStore {
         }
     }
 
+    /// Gives a held lock an anchor from this boot: after a restart, or from an older save.
+    private func anchorLocks() {
+        for index in blocks.indices where blocks[index].isLocked() {
+            guard blocks[index].lock.anchor?.isFromThisBoot != true, let anchor = ClockAnchor.now() else { continue }
+            blocks[index].lock.anchor = anchor
+        }
+    }
+
     /// Clears manual runs that finished while the app wasn't running.
     private func expireFinishedRuns() {
         let now = Date()
@@ -352,18 +357,13 @@ final class BlockStore {
     /// Called on the engine's tick to retire finished runs and locks.
     func tick(now: Date = Date()) {
         refreshActivity(at: now)
-        guard blocks.contains(where: { block in
-            block.schedule.isManual && block.isEnabled && !block.lock.isLocked(at: now) && (block.manualRunEndsAt ?? .distantPast) <= now
-                || (!block.lock.engagedUntilRestart && block.lock.engagedUntil.map { $0 <= now } == true)
-        }) else { return }
+        guard blocks.contains(where: { hasFinishedRun($0, at: now) || $0.lock.hasEnded(at: now) }) else { return }
         transaction(or: ()) {
             for index in blocks.indices {
                 var block = blocks[index]
 
                 _ = retireTimedRun(&block, at: now)
-                if let lockEnd = block.lock.engagedUntil, lockEnd <= now, !block.lock.engagedUntilRestart {
-                    block.lock.engagedUntil = nil
-                }
+                if block.lock.hasEnded(at: now) { clearEngagement(&block.lock) }
                 if block != blocks[index] {
                     blocks[index] = block
                 }
@@ -371,10 +371,12 @@ final class BlockStore {
         }
     }
 
+    private func hasFinishedRun(_ block: Block, at date: Date) -> Bool {
+        block.schedule.isManual && block.isEnabled && !block.lock.isLocked(at: date) && !block.isRunning(at: date)
+    }
+
     private func retireTimedRun(_ block: inout Block, at date: Date) -> Bool {
-        guard block.schedule.isManual, block.isEnabled, !block.lock.isLocked(at: date),
-              block.manualRunEndsAt.map({ $0 <= date }) ?? true
-        else { return false }
+        guard hasFinishedRun(block, at: date) else { return false }
         endRun(&block)
         return true
     }
@@ -386,18 +388,6 @@ final class BlockStore {
             blocks[index].stats.lastTriggered = now
         }
     }
-
-    private static let bootSessionID: String? = {
-        var length = 0
-        guard sysctlbyname("kern.bootsessionuuid", nil, &length, nil, 0) == 0, length > 1 else { return nil }
-        var bytes = [CChar](repeating: 0, count: length)
-        return bytes.withUnsafeMutableBufferPointer { buffer in
-            guard let base = buffer.baseAddress,
-                  sysctlbyname("kern.bootsessionuuid", base, &length, nil, 0) == 0
-            else { return nil }
-            return String(cString: base)
-        }
-    }()
 
     /// When this Mac booted, from `kern.boottime`. Only the fallback for saves without a
     /// boot session ID. It used to be now minus `systemUptime`, but uptime stops while the

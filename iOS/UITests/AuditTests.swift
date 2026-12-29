@@ -36,10 +36,11 @@ final class AuditTests: XCTestCase {
     }
 
     func testSheets() throws {
-        for sheet in ["lock", "unlock", "code", "edit", "settings"] { try audit(sheet, "-debugSeed", sheet == "unlock" ? "locked" : "demo", "-debugSheet", sheet, wait: 3) }
+        for sheet in ["lock", "hand", "unlock", "code", "edit", "settings"] { try audit(sheet, "-debugSeed", sheet == "unlock" ? "locked" : "code", "-debugSheet", sheet, wait: 3) }
+        for seed in ["demo", "locked"] { try audit("protect \(seed)", "-debugSeed", seed, "-debugTab", "protection", "-debugSheet", "protect", wait: 3) }
     }
 
     func testEditorSteps() throws {
-        for step in ["when", "lock", "place"] { try audit("editor \(step)", "-debugSeed", "demo", "-debugSheet", "edit", "-debugStep", step, wait: 3) }
+        for step in ["when", "hours", "place"] { try audit("editor \(step)", "-debugSeed", "demo", "-debugSheet", "edit", "-debugStep", step, wait: 3) }
     }
 }

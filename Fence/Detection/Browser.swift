@@ -24,6 +24,8 @@ enum Browser: Equatable, Sendable {
         "com.brave.browser.nightly": .chromium,
         "company.thebrowser.browser": .chromium,
         "net.imput.helium": .chromium,
+        "at.studio.asidebrowser": .chromium,
+        "com.ardia.browser": .chromium,
         "com.operasoftware.opera": .chromium,
         "com.operasoftware.operagx": .chromium,
         "com.operasoftware.operaair": .chromium,

@@ -56,7 +56,8 @@ private enum ProbeResult {
         let response: [String: Any] = [
             "token": current.token, "action": action, "pid": getpid(),
             "accessory": NSApp.activationPolicy() == .accessory,
-            "visibleWindows": NSApp.windows.filter(\.isVisible).count,
+            // The heads-up card is a borderless panel, not one of the app's windows.
+            "visibleWindows": NSApp.windows.filter { $0.isVisible && $0.styleMask.contains(.titled) }.count,
             "canQuit": AppModel.shared.canQuitApp
         ]
         let data = try! JSONSerialization.data(withJSONObject: response)
@@ -107,7 +108,7 @@ final class ContextMonitor {
 final class PauseController {
     let isShowing = false
     let blockID: Block.ID? = nil
-    func dismiss() {}
+    func dismiss(animated: Bool = true) {}
     func present(_ request: PauseRequest, onEvent: @escaping (PauseEvent) -> Void) {
         ProbeResult.record(request.ruleTarget?.identifier ?? "missing target")
     }

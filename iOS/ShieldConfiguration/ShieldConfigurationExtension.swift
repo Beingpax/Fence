@@ -28,7 +28,7 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         return ShieldConfiguration(
             backgroundBlurStyle: .systemThickMaterialDark,
             backgroundColor: UIColor(red: 0.05, green: 0.08, blue: 0.15, alpha: 0.72),
-            icon: UIImage(named: visits >= 2 && !afterAccess ? "ShieldLumiAgain" : "ShieldLumi"),
+            icon: UIImage(named: "Shield\(MascotCharacter.current.filePrefix)\(visits >= 2 && !afterAccess ? "Again" : "")"),
             title: .init(text: copy.title, color: .white),
             subtitle: .init(text: copy.subtitle, color: UIColor.white.withAlphaComponent(0.72)),
             primaryButtonLabel: .init(text: "Close", color: UIColor(red: 0.07, green: 0.09, blue: 0.14, alpha: 1)),

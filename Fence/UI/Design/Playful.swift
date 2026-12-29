@@ -82,7 +82,7 @@ struct MascotCard<Content: View>: View {
 
     var body: some View {
         ZStack(alignment: Alignment(horizontal: mascotAlignment, vertical: .top)) {
-            MascotView(mood: mood, layer: .body, animates: animates, start: start)
+            MascotFigure(mood: mood, layer: .body, animates: animates, start: start)
                 .offset(y: risen ? 0 : 70)
                 .frame(width: MascotView.size.width, height: MascotView.cardEdgeOffset, alignment: .top)
                 .clipped()
@@ -94,7 +94,7 @@ struct MascotCard<Content: View>: View {
                 .paperCard(radius: 26)
                 .padding(.top, MascotView.cardEdgeOffset)
 
-            MascotView(mood: mood, layer: .hands, animates: animates, start: start)
+            MascotFigure(mood: mood, layer: .hands, animates: animates, start: start)
                 .opacity(risen ? 1 : 0)
                 .offset(y: risen ? 0 : 6)
                 .padding(.horizontal, mascotInset)

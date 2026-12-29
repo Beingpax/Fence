@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Stand-ins for the AppKit helpers the Mac app's MascotView.swift uses.
+// Stand-ins for the AppKit helpers the Mac app's mascot files use.
 
 struct OwnRenderLoop<Content: View>: View {
     let running: Bool

@@ -3,34 +3,49 @@ import SwiftUI
 
 struct ProtectionView: View {
     @Environment(AppModel.self) private var model
+    @State private var choosing: LockEditor.Part?
 
-    private var isHolding: Bool { !model.held.isEmpty }
+    private var lock: FenceLock { model.state.lock }
+    private var isLocked: Bool { model.isAuthorized && model.isLocked }
 
     var body: some View {
-        SkyPage(title: title, line: line, mood: model.isAuthorized ? isHolding ? .proud : .idle : .worried) { EmptyView() } content: {
+        let words = model.isAuthorized ? model.state.protectionWords(at: model.now, seesPlaces: model.canSeePlaces) : (title: "Fence needs you", line: "Screen Time access is off.")
+        SkyPage(title: words.title, line: words.line, mood: model.isAuthorized ? isLocked ? .proud : .idle : .worried) { EmptyView() } content: {
             if !model.isAuthorized { PermissionCard() }
             RowsCard {
-                ForEach(Guardrail.allCases) { rail in
-                    Toggle(isOn: Binding(get: { model.state.guardrails.contains(rail) }, set: { model.set(rail, $0) })) {
-                        HStack(spacing: 14) {
-                            IconTile(symbol: rail.symbol, color: model.state.guardrails.contains(rail) ? Palette.accentSolid : .gray, size: 42)
-                            Text(rail.title).font(.rounded(.headline, .semibold))
-                        }
-                    }
-                    .tint(Palette.positive)
-                    .disabled(!model.canChange(rail))
-                    .accessibilityHint(rail.detail)
-                    .cardRow()
-                }
+                row(.when, lock.when.symbol, lock.when.color, "When it’s locked", lock.when == .schedule ? lock.windows.summary ?? lock.when.title : lock.when.title)
+                row(.wayOut, lock.wayOut.symbol, lock.wayOut.color, "How you get out", lock.wayOut.title)
+                row(.rails, "lock.shield.fill", Palette.accentSolid, "While it’s locked", model.state.guardrails.summary)
+            }
+            .disabled(!model.isAuthorized)
+            if isLocked, model.state.hold(at: model.now)?.takesCode == true {
+                BigButton(title: "Unlock", prominent: false) { model.unlocking = .fence }
+            } else if lock.when == .byHand, model.canChangeLock {
+                BigButton(title: "Lock now") { model.locking = .fence }.disabled(!model.isAuthorized)
             }
         }
+        .sheet(item: $choosing) { LockEditor(lock: lock, rails: model.state.guardrails, opensAt: $0).environment(model) }
+        #if DEBUG
+        .onAppear { if UserDefaults.standard.string(forKey: "debugSheet") == "protect" { choosing = .when } }
+        #endif
     }
 
-    private var title: String { model.isAuthorized ? isHolding ? "Holding" : "Ready" : "Fence needs you" }
-
-    private var line: String {
-        guard model.isAuthorized else { return "Screen Time access is off." }
-        return isHolding ? model.state.heldUntil(at: model.now, seesPlaces: model.canSeePlaces) : "Starts when you lock a block."
+    private func row(_ part: LockEditor.Part, _ symbol: String, _ color: Color, _ title: String, _ value: String) -> some View {
+        Button { choosing = part } label: {
+            HStack(spacing: 14) {
+                IconTile(symbol: symbol, color: color, size: 42)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.rounded(.headline, .semibold)).foregroundStyle(.primary)
+                    Text(value).font(.subheadline).foregroundStyle(.secondary).contentTransition(.opacity)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .cardRow()
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressableStyle())
     }
 }
 

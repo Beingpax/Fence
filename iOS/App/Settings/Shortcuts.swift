@@ -3,7 +3,7 @@ import Foundation
 
 struct StartBlockIntent: AppIntent {
     static let title: LocalizedStringResource = "Start Block"
-    static let description = IntentDescription("Switches on one of your blocks, with its lock.")
+    static let description = IntentDescription("Switches on one of your blocks.")
 
     @Parameter(title: "Block") var block: BlockEntity
 

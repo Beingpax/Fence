@@ -5,9 +5,48 @@ enum BlockSchedule: Codable, Equatable, Sendable {
     case windows([ScheduleWindow])
     case timer(minutes: Int)
     case place(Place)
+    case timeAndPlace([ScheduleWindow], Place, Match)
+
+    enum Match: String, Codable, Sendable { case both, either }
+
+    static func following(_ windows: [ScheduleWindow], at place: Place?, match: Match = .both) -> BlockSchedule {
+        guard let place else { return windows.isEmpty ? .always : .windows(windows) }
+        return windows.isEmpty ? .place(place) : .timeAndPlace(windows, place, match)
+    }
 
     var isTimer: Bool { if case .timer = self { true } else { false } }
-    var place: Place? { if case .place(let place) = self { place } else { nil } }
+    var place: Place? {
+        switch self { case .place(let place), .timeAndPlace(_, let place, _): place; case .always, .windows, .timer: nil }
+    }
+    var windows: [ScheduleWindow] {
+        switch self { case .windows(let windows), .timeAndPlace(let windows, _, _): windows; case .always, .timer, .place: [] }
+    }
+    var match: Match { if case .timeAndPlace(_, _, let match) = self { match } else { .both } }
+
+    func isOpen(at date: Date) -> Bool { windows.isOpen(at: date) }
+    func stretch(at date: Date) -> DateInterval? { windows.stretch(at: date) }
+    func nextOpening(after date: Date) -> Date? { windows.nextOpening(after: date) }
+}
+
+extension [ScheduleWindow] {
+    func isOpen(at date: Date) -> Bool { contains { $0.current(at: date) != nil } }
+    func nextOpening(after date: Date) -> Date? { compactMap { $0.nextStart(after: date) }.min() }
+
+    /// Windows that run on into each other count as one. Nil when closed, and when it never closes.
+    func stretch(at date: Date) -> DateInterval? {
+        func current(_ date: Date) -> DateInterval? { compactMap { $0.current(at: date) }.max { $0.end < $1.end } }
+        guard let first = current(date) else { return nil }
+        var end = first.end
+        while let next = current(end)?.end, next > end {
+            end = next
+            guard end.timeIntervalSince(date) < 7 * 86_400 else { return nil }
+        }
+        return DateInterval(start: first.start, end: end)
+    }
+
+    var summary: String? {
+        first.map { "\($0.daysSummary), \($0.timesSummary)" + (count > 1 ? " and \(count - 1) more" : "") }
+    }
 }
 
 struct Place: Codable, Equatable, Sendable {
@@ -108,5 +147,5 @@ struct ScheduleWindow: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
-    var timesSummary: String { "\(start.formatted) – \(end.formatted)" }
+    var timesSummary: String { lengthInMinutes == 24 * 60 ? "all day" : "\(start.formatted) – \(end.formatted)" }
 }

@@ -20,7 +20,7 @@ struct Block: Identifiable, Codable, Equatable {
 
 
     /// When a `.manual` block is running, the instant it stops. Runtime state, persisted
-    /// so a relaunch mid-run doesn't hand out a free pass.
+    /// so a relaunch mid-run doesn't hand out a free pass. Compare it with `isRunning(at:)`.
     var manualRunEndsAt: Date?
 
     var stats: BlockStats = BlockStats()
@@ -36,12 +36,20 @@ struct Block: Identifiable, Codable, Equatable {
         case .always:
             return true
         case .scheduled(let windows):
-            return windows.contains { $0.contains(date) }
+            let time = lock.time(at: date)
+            return windows.contains { $0.contains(time) }
         case .manual:
-            guard let manualRunEndsAt else { return false }
-            return date < manualRunEndsAt
+            return isRunning(at: date)
         }
     }
+
+    /// Seconds left in a timed run, or `nil` when none is going.
+    func timeLeftInRun(at date: Date = Date()) -> TimeInterval? {
+        guard let left = manualRunEndsAt?.timeIntervalSince(lock.time(at: date)), left > 0 else { return nil }
+        return left
+    }
+
+    func isRunning(at date: Date = Date()) -> Bool { timeLeftInRun(at: date) != nil }
 
     /// Whether the background helper has work for this block: switched on (a schedule
     /// waiting for its hours or a timed run included) or locked, with something on its
@@ -59,7 +67,7 @@ struct Block: Identifiable, Codable, Equatable {
 
     func requiresUnlockChallenge(at date: Date = Date()) -> Bool {
         guard isEnabled, lock.method == .randomString else { return false }
-        return !schedule.isManual || manualRunEndsAt.map { $0 > date } == true
+        return !schedule.isManual || isRunning(at: date)
     }
 
     func isLocked(at date: Date = Date()) -> Bool {
@@ -81,7 +89,7 @@ struct Block: Identifiable, Codable, Equatable {
             if windows.count == 1 { return windows[0].summary }
             return "\(windows.count) time windows"
         case .manual:
-            if let manualRunEndsAt, manualRunEndsAt > Date() {
+            if let manualRunEndsAt, isRunning() {
                 return "Running until \(manualRunEndsAt.formatted(date: .omitted, time: .shortened))"
             }
             return "Start from the block menu"
@@ -480,6 +488,8 @@ struct BlockLock: Codable, Equatable {
     var engagedAtBootTime: Date?
     /// Used on newer saves to identify a reboot independently of the wall clock.
     var engagedBootSessionID: String?
+    /// The clock when the lock engaged, so changing the Mac's clock doesn't end it.
+    var anchor: ClockAnchor?
 
     /// Resolves older settings to a length offered by the picker.
     var challengeLength: Int {
@@ -491,16 +501,25 @@ struct BlockLock: Codable, Equatable {
             && untilTime == other.untilTime && stringLength == other.stringLength
     }
 
+    /// The time a held lock goes by: `date`, with any change to the Mac's clock undone.
+    func time(at date: Date) -> Date {
+        date.addingTimeInterval(anchor?.correction ?? 0)
+    }
+
     func isLocked(at date: Date = Date()) -> Bool {
         if engagedUntilRestart { return true }
-        if let engagedUntil, date < engagedUntil { return true }
-        return false
+        return engagedUntil.map { time(at: date) < $0 } ?? false
+    }
+
+    /// Whether a lock with an end time has run out and can be cleared.
+    func hasEnded(at date: Date) -> Bool {
+        engagedUntil != nil && !isLocked(at: date)
     }
 
     /// What the row shows on the right-hand side.
     func statusText(at date: Date = Date()) -> String {
         if engagedUntilRestart { return "Locked until restart" }
-        if let engagedUntil, date < engagedUntil {
+        if let engagedUntil, isLocked(at: date) {
             let sameDay = Calendar.current.isDate(engagedUntil, inSameDayAs: date)
             let deadline = engagedUntil.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
             return "Locked until \(deadline)"

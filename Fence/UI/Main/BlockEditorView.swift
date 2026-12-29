@@ -41,13 +41,15 @@ struct BlockInspector: View {
 
     private let isNew: Bool
     private let dismissalRequest: Int
+    private let onLock: (LockRequest) -> Void
     private let onClose: () -> Void
 
-    init(block: Block, isNew: Bool, dismissalRequest: Int, onClose: @escaping () -> Void) {
+    init(block: Block, isNew: Bool, dismissalRequest: Int, onLock: @escaping (LockRequest) -> Void, onClose: @escaping () -> Void) {
         _draft = State(initialValue: block)
         _original = State(initialValue: block)
         self.isNew = isNew
         self.dismissalRequest = dismissalRequest
+        self.onLock = onLock
         self.onClose = onClose
     }
 
@@ -784,6 +786,10 @@ struct BlockInspector: View {
         updated.name = trimmedName
         if isNew {
             model.store.add(updated)
+        } else if model.store.locksWhenSaved(updated) {
+            updated.manualRunEndsAt = savedBlock?.manualRunEndsAt
+            let block = updated
+            return onLock(LockRequest(block: block, lock: { model.store.update(block) }, done: onClose))
         } else if !model.store.update(updated) {
             preserveLockedRules()
             isShowingSaveError = true

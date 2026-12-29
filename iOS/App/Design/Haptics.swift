@@ -16,11 +16,8 @@ final class Haptics {
     func locked() {
         play(duration: 0.35, points: [(0, 0.5), (0.35, 0)], sharpness: 0.05, knocks: [(0, 1), (0.09, 0.55), (0.2, 0.25)])
     }
-    func filling(for seconds: Double) {
-        play(duration: seconds, points: [(0, 0.12), (seconds * 0.55, 0.4), (seconds, 1)], sharpness: 0.35)
-    }
-    func stop() { try? player?.stop(atTime: CHHapticTimeImmediate) }
     func tap() { if isOn { UIImpactFeedbackGenerator(style: .soft).impactOccurred() } }
+    func tick() { if isOn { UISelectionFeedbackGenerator().selectionChanged() } }
     func success() { if isOn { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
     func refuse() { if isOn { UINotificationFeedbackGenerator().notificationOccurred(.warning) } }
 

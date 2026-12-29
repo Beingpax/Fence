@@ -63,8 +63,8 @@ struct EnforcementPlan: Equatable, @unchecked Sendable {
     /// Locked blocks first, so nothing switched on later can push theirs out.
     private static func ranked(_ state: FenceState, at now: Date) -> [FenceBlock] {
         let active = state.active(at: now)
-        return active.filter { $0.isLocked(at: now) }.sorted { ($0.onSince ?? .distantPast) < ($1.onSince ?? .distantPast) }
-            + active.filter { !$0.isLocked(at: now) }
+        func isLocked(_ block: FenceBlock) -> Bool { state.hold(on: block, at: now) != nil }
+        return active.filter(isLocked).sorted { ($0.onSince ?? .distantPast) < ($1.onSince ?? .distantPast) } + active.filter { !isLocked($0) }
     }
 
     static func fitting<T: Hashable & Encodable>(_ tokens: Set<T>, beside held: inout Set<T>) -> Set<T> {
@@ -85,7 +85,7 @@ struct EnforcementPlan: Equatable, @unchecked Sendable {
 
 extension FenceState {
     func heldByLocks(at now: Date) -> EnforcementPlan {
-        EnforcementPlan(state: FenceState(blocks: blocks.filter { $0.isLocked(at: now) }, guardrails: guardrails), grants: [], now: now)
+        EnforcementPlan(state: FenceState(blocks: blocks.filter { hold(on: $0, at: now) != nil }, guardrails: guardrails, lock: lock), grants: [], now: now)
     }
 
     func leftOut(at now: Date) -> (apps: Int, sites: Int) {
@@ -158,6 +158,7 @@ enum Enforcer {
         // Nil hands the setting back rather than forcing it off.
         func held(_ rail: Guardrail) -> Bool? { plan.guardrails.contains(rail) ? true : nil }
         store.application.denyAppRemoval = held(.keepApps)
+        store.application.blockedApplications = plan.guardrails.contains(.noAppStore) ? [Application(bundleIdentifier: "com.apple.AppStore")] : nil
         store.application.denyAppInstallation = held(.noNewApps)
         store.dateAndTime.requireAutomaticDateAndTime = held(.clock)
         store.appStore.denyInAppPurchases = held(.purchases)

@@ -38,6 +38,8 @@ struct OnboardingView: View {
     @State private var touring = false
     @State private var tourDone = false
     @State private var mascotStart = Date()
+    @State private var lockRequest: LockRequest?
+    @State private var isDone = false
 
     enum Step: Int, CaseIterable {
         case welcome, distractions, permissions, tour, ready
@@ -114,6 +116,12 @@ struct OnboardingView: View {
                 .transition(.opacity)
                 .zIndex(1)
             }
+        }
+        .sheet(item: $lockRequest) {
+            // Waits for the sheet to go, since leaving closes the window under it.
+            if isDone { leave() }
+        } content: {
+            LockSheet(request: $0)
         }
         .onAppear {
             seedFromExistingRules()
@@ -661,12 +669,23 @@ struct OnboardingView: View {
         block.lock.duration = lockDuration
         block.lock.untilTime = lockUntil
         block.lock.stringLength = lockLength
-        guard model.completeOnboarding(with: block) else {
-            movingForward = false
-            withAnimation(stepAnimation) { step = .permissions }
+
+        model.refreshSystemState()
+        guard model.backgroundBlockingAllowed else { return returnToPermissions() }
+        guard block.lock.method == .none else {
+            lockRequest = LockRequest(block: block, lock: { create(block) }, done: { isDone = true })
             return
         }
+        if create(block) { leave() } else { returnToPermissions() }
+    }
 
+    private func returnToPermissions() {
+        movingForward = false
+        withAnimation(stepAnimation) { step = .permissions }
+    }
+
+    private func create(_ block: Block) -> Bool {
+        guard model.completeOnboarding(with: block) else { return false }
         // Leaving an app out edits the list itself, the same as the list editor does: a
         // list's apps belong to the list, not to one block.
         let lists = PreMadeLists.shared
@@ -675,7 +694,10 @@ struct OnboardingView: View {
                 lists.removeApp(bundleID, from: list)
             }
         }
+        return true
+    }
 
+    private func leave() {
         onFinish()
         model.presentMainWindow()
     }
@@ -1140,7 +1162,7 @@ private struct CornerMascot: View {
     @State private var risen = false
 
     var body: some View {
-        MascotView(mood: .happy, layer: layer, animates: animates, start: start, pointScale: Self.scale)
+        MascotFigure(mood: .happy, layer: layer, animates: animates, start: start, pointScale: Self.scale)
             .offset(x: -18, y: -MascotView.cardEdgeOffset(pointScale: Self.scale) + (risen ? 0 : 36))
             .opacity(layer == .hands && !risen ? 0 : 1)
             .allowsHitTesting(false)
@@ -1326,13 +1348,13 @@ private struct MiniNudge: View {
     var body: some View {
         let edge = MascotView.cardEdgeOffset(pointScale: Self.scale)
         ZStack(alignment: .top) {
-            MascotView(mood: mood, layer: .body, animates: animates, start: start, pointScale: Self.scale)
+            MascotFigure(mood: mood, layer: .body, animates: animates, start: start, pointScale: Self.scale)
                 .frame(width: MascotView.size(pointScale: Self.scale).width, height: edge, alignment: .top)
                 .clipped()
 
             card.padding(.top, edge)
 
-            MascotView(mood: mood, layer: .hands, animates: animates, start: start, pointScale: Self.scale)
+            MascotFigure(mood: mood, layer: .hands, animates: animates, start: start, pointScale: Self.scale)
         }
         .frame(width: 186)
         .allowsHitTesting(false)

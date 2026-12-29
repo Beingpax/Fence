@@ -152,7 +152,9 @@ final class AppModel {
     @ObservationIgnored private let nudgeCooldown: TimeInterval = 120
 
     private init() {
-        store = BlockStore()
+        let store = BlockStore()
+        self.store = store
+        PreMadeLists.isHeld = { store.lockedBlocks.contains { !$0.list.categoryNames.isEmpty } }
         showNudges = Preferences.showNudges
         playNudgeSounds = Preferences.playNudgeSounds
         driftKeywords = Preferences.driftKeywords

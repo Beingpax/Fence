@@ -16,6 +16,7 @@ struct BlocksView: View {
     @Environment(AppModel.self) private var model
     let onSelect: (Block) -> Void
     let onAddBlock: () -> Void
+    let onLock: (LockRequest) -> Void
 
     var body: some View {
         PageScaffold("Blocks") {
@@ -58,7 +59,7 @@ struct BlocksView: View {
                         .padding(.leading, BlockRow.iconSize + BlockRow.spacing + BlockRow.inset)
                         .padding(.trailing, BlockRow.inset)
                 }
-                BlockRow(block: block, onSelect: { onSelect(block) })
+                BlockRow(block: block, onSelect: { onSelect(block) }, onLock: onLock)
             }
         }
         .padding(6)
@@ -72,6 +73,7 @@ private struct BlockRow: View {
     @Environment(AppModel.self) private var model
     let block: Block
     let onSelect: () -> Void
+    let onLock: (LockRequest) -> Void
 
     static let iconSize: CGFloat = 40
     static let spacing: CGFloat = 14
@@ -182,17 +184,19 @@ private struct BlockRow: View {
     private var startButtons: some View {
         ForEach([25, 50, 90], id: \.self) { minutes in
             Button("Start for \(minutes) minutes") {
-                if model.store.startManualRun(id: block.id, minutes: minutes) {
-                    model.log("Started \(block.name) for \(minutes) minutes", symbol: "timer")
-                }
+                model.switchOn(block, minutes: minutes, ask: onLock)
             }
         }
     }
 
     private func toggle(_ enabled: Bool) {
-        switch model.store.setEnabled(enabled, for: block.id) {
+        if enabled {
+            if !model.switchOn(block, ask: onLock) { showingLockedNotice = true }
+            return
+        }
+        switch model.store.setEnabled(false, for: block.id) {
         case .changed:
-            model.log("\(block.name) \(enabled ? "on" : "off")", symbol: enabled ? "shield.fill" : "shield.slash")
+            model.log("\(block.name) off", symbol: "shield.slash")
         case .refusedLocked:
             showingLockedNotice = true
         case .needsRandomString:

@@ -53,66 +53,121 @@ struct ScheduleTests {
     }
 }
 
+private let everyDay = Set(Weekday.allCases)
+private func hours(_ start: Int, _ end: Int, _ days: Set<Weekday> = everyDay) -> ScheduleWindow { ScheduleWindow(days: days, start: TimeOfDay(hour: start), end: TimeOfDay(hour: end)) }
+
+extension FenceLock {
+    /// Nothing locked until someone locks it.
+    static let open = FenceLock(when: .byHand)
+}
+
 struct LockTests {
-    private func block(_ method: LockMethod, _ schedule: BlockSchedule = .always) -> FenceBlock {
-        var block = FenceBlock(name: "Test", sites: ["example.com"], schedule: schedule)
-        block.lock.method = method
+    private func on(_ schedule: BlockSchedule = .always, name: String = "Test", at now: Date) -> FenceBlock {
+        var block = FenceBlock(name: name, sites: ["example.com"], schedule: schedule)
+        block.switchOn(at: now)
         return block
     }
 
     @Test func untilATimeAlreadyPastMeansTomorrow() {
-        var lock = BlockLock(method: .untilTime)
-        lock.untilTime = TimeOfDay(hour: 18)
+        let lock = FenceLock(length: .untilTime, untilTime: TimeOfDay(hour: 18))
         #expect(lock.deadline(from: date(21, 10), calendar: calendar) == date(21, 18))
         #expect(lock.deadline(from: date(21, 19), calendar: calendar) == date(22, 18))
+        #expect(FenceLock().deadline(from: date(21, 10)) == date(21, 14))
     }
 
-    @Test func timedLockHoldsThenLetsGo() {
-        var block = block(.duration)
-        block.switchOn(at: local(21, 10))
-        #expect(block.isLocked(at: local(21, 13, 59)))
-        #expect(!block.isLocked(at: local(21, 14)))
-        block.settle(at: local(21, 14))
-        #expect(block.isOn && block.lock.engagedUntil == nil, "it stays on, unlocked")
+    @Test func followsTheBlocks() {
+        let state = FenceState(blocks: [on(.windows([hours(9, 17)]), at: local(21, 8)), FenceBlock(name: "Off", sites: ["a.com"])])
+        #expect(state.hold(on: state.blocks[0], at: local(21, 8, 55)) == nil, "it can still be switched off")
+        #expect(state.hold(on: state.blocks[0], at: local(21, 9)) == Hold(end: .at(local(21, 17)), takesCode: true))
+        #expect(state.isLocked(at: local(21, 16, 59)) && !state.isLocked(at: local(21, 17)))
+        #expect(state.hold(on: state.blocks[1], at: local(21, 12)) == nil, "an off block isn't held")
     }
 
-    @Test func timedLockOutlivesTheSwitch() {
-        var block = block(.duration)
-        block.switchOn(at: local(21, 10))
-        block.isOn = false
-        #expect(block.isActive(at: local(21, 11)) && block.isLocked(at: local(21, 11)))
+    @Test func alwaysHoldsBeforeABlockStarts() {
+        let state = FenceState(blocks: [on(.windows([hours(9, 17)]), at: local(21, 8))], lock: FenceLock(when: .always))
+        #expect(state.hold(on: state.blocks[0], at: local(21, 8, 55)) == Hold(takesCode: true))
+        #expect(FenceState(lock: FenceLock(when: .always)).isLocked(at: local(21, 3)), "with no block at all")
     }
 
-    @Test func codeHoldsWhileOn() {
-        var block = block(.typing)
-        #expect(!block.isLocked(at: local(21, 10)))
-        block.switchOn(at: local(21, 10))
-        #expect(block.isLocked(at: local(28, 10)))
-        block.switchOff()
-        #expect(!block.isLocked(at: local(28, 10)))
+    @Test func onItsOwnSchedule() {
+        let state = FenceState(blocks: [on(at: local(21, 8))], lock: FenceLock(when: .schedule, wayOut: .waiting, windows: [hours(20, 23)]))
+        #expect(state.hold(on: state.blocks[0], at: local(21, 19)) == nil)
+        #expect(state.hold(on: state.blocks[0], at: local(21, 20)) == Hold(end: .at(local(21, 23)), takesCode: false))
+    }
+
+    @Test func byHandHoldsThenLetsGo() {
+        var state = FenceState(blocks: [on(at: local(21, 8))], lock: FenceLock(when: .byHand, wayOut: .waiting))
+        #expect(!state.isLocked(at: local(21, 10)))
+        state.lock.engagedUntil = state.lock.deadline(from: local(21, 10))
+        #expect(state.isLocked(at: local(21, 13, 59)) && !state.isLocked(at: local(21, 14)))
+        state.settle(at: local(21, 14), seesPlaces: true)
+        #expect(state.lock.engagedUntil == nil && state.blocks[0].isOn, "the block stays on")
+    }
+
+    /// "No way out" with nothing to wait for would be locked for good.
+    @Test func thereIsAlwaysAWayOut() {
+        let now = local(21, 12), work = Place(name: "Work", latitude: 0, longitude: 0)
+        func takesCode(_ schedule: BlockSchedule, isThere: Bool = false) -> Bool? {
+            var block = on(schedule, at: now)
+            block.isThere = isThere
+            return FenceState(lock: FenceLock(wayOut: .waiting)).hold(on: block, at: now)?.takesCode
+        }
+        #expect(takesCode(.always) == true)
+        #expect(takesCode(.windows([hours(0, 24)])) == true, "all day, every day")
+        #expect(takesCode(.windows([hours(6, 18), hours(18, 6)])) == true, "round the clock in two parts")
+        #expect(takesCode(.windows([hours(9, 17)])) == false)
+        #expect(takesCode(.timer(minutes: 25)) == false)
+        #expect(takesCode(.place(work), isThere: true) == false, "leaving ends it")
+        #expect(takesCode(.timeAndPlace([hours(0, 24)], work, .both), isThere: true) == false, "leaving ends it")
+        #expect(takesCode(.timeAndPlace([hours(0, 24)], work, .either), isThere: true) == true)
+        #expect(FenceLock(when: .always, wayOut: .waiting).hold(at: now)?.takesCode == true)
+        #expect(FenceLock(when: .schedule, wayOut: .waiting, windows: [hours(0, 24)]).hold(at: now)?.takesCode == true)
+        #expect(FenceLock(when: .schedule, wayOut: .waiting, windows: [hours(0, 24, [.monday])]).hold(at: now)?.takesCode == false)
+    }
+
+    @Test func theCodeOpensItForTenMinutes() {
+        var state = FenceState(blocks: [on(at: local(21, 8))])
+        state.lock.openedAt = local(21, 12)
+        #expect(!state.isLocked(at: local(21, 12)) && !state.isLocked(at: local(21, 12, 9)))
+        #expect(state.isLocked(at: local(21, 12, 10)), "then it locks itself again")
+        #expect(state.isLocked(at: local(21, 11)), "setting the clock back doesn't stretch it")
+        #expect(state.shut.isLocked(at: local(21, 12)))
+        #expect(state.protectionWords(at: local(21, 12)).title == "Unlocked")
+        #expect(EnforcementPlan(state: state, grants: [], now: local(21, 12)).guardrails.isEmpty)
+        #expect(EnforcementPlan(state: state, grants: [], now: local(21, 12)).typedSites == ["example.com"], "the blocks stay on")
+    }
+
+    @Test func theCodeOpensOnlyWhatTakesIt() {
+        var state = FenceState(blocks: [on(at: local(21, 8)), on(.windows([hours(9, 17)]), at: local(21, 8))], lock: FenceLock(wayOut: .waiting))
+        #expect(state.hold(at: local(21, 12)) == Hold(end: .later, takesCode: false))
+        state.lock.openedAt = local(21, 12)
+        #expect(state.hold(on: state.blocks[0], at: local(21, 12)) == nil)
+        #expect(state.hold(on: state.blocks[1], at: local(21, 12))?.takesCode == false)
     }
 
     @Test func timerRunsOut() {
-        var block = block(.typing, .timer(minutes: 25))
-        block.switchOn(at: local(21, 10))
-        #expect(block.isActive(at: local(21, 10, 24)) && block.isLocked(at: local(21, 10, 24)))
-        #expect(!block.isActive(at: local(21, 10, 25)) && !block.isLocked(at: local(21, 10, 25)))
-        block.settle(at: local(21, 10, 25))
-        #expect(!block.isOn)
+        var state = FenceState(blocks: [on(.timer(minutes: 25), at: local(21, 10))])
+        #expect(state.isLocked(at: local(21, 10, 24)) && !state.isLocked(at: local(21, 10, 25)))
+        state.settle(at: local(21, 10, 25), seesPlaces: true)
+        #expect(!state.blocks[0].isOn)
+    }
+
+    @Test func oneLockCanRunIntoTheNext() {
+        let state = FenceState(blocks: [on(.windows([hours(9, 17)]), at: local(21, 8)), on(.windows([hours(16, 20)]), at: local(21, 8))])
+        #expect(state.lockedUntil(at: local(21, 12)) == local(21, 20))
+        let round = FenceState(blocks: [on(.windows([hours(9, 21)]), at: local(21, 8)), on(.windows([hours(20, 10)]), at: local(21, 8))])
+        #expect(round.lockedUntil(at: local(21, 12)) == nil, "there's never a moment without one")
+        #expect(round.heldUntil(at: local(21, 12)) == "Until nothing is locked.")
     }
 
     @Test func lockedBlocksOnlyGrow() {
-        let old = block(.duration)
+        let old = FenceBlock(name: "Test", sites: ["example.com"])
         var more = old
         more.sites.append("example.org")
         #expect(more.isAtLeastAsStrict(as: old))
-
         var less = old
         less.sites = ["example.org"]
         #expect(!less.isAtLeastAsStrict(as: old))
-        var looser = old
-        looser.lock.method = .none
-        #expect(!looser.isAtLeastAsStrict(as: old))
         var elsewhen = old
         elsewhen.schedule = .windows([ScheduleWindow()])
         #expect(!elsewhen.isAtLeastAsStrict(as: old))
@@ -121,12 +176,16 @@ struct LockTests {
         #expect(!flipped.isAtLeastAsStrict(as: old))
     }
 
-    @Test func timerIsNeverLockedPastItsEnd() {
-        var block = block(.duration, .timer(minutes: 25))
-        block.switchOn(at: local(21, 10))
-        #expect(block.lock.engagedUntil == local(21, 10, 25))
-        block.settle(at: local(21, 10, 25))
-        #expect(!block.isOn && !block.isLocked(at: local(21, 10, 25)))
+    @Test func theLockItselfIsFrozen() {
+        let now = local(21, 12), state = FenceState(blocks: [on(at: local(21, 8))])
+        var looser = state
+        looser.lock.when = .byHand
+        #expect(state.loosens(to: looser, at: now))
+        #expect(state.ownHold(at: now) != nil && state.ownHold(at: now)?.end == nil)
+        var opened = state
+        opened.lock.openedAt = now
+        looser.lock.openedAt = now
+        #expect(!opened.loosens(to: looser, at: now), "the code opens it for changes")
     }
 
     @Test func codesAreFairToType() {
@@ -136,10 +195,60 @@ struct LockTests {
     }
 }
 
+/// Locks from before there was one for every block.
+struct RetiredLockTests {
+    private let now = local(21, 12)
+    private func block(_ lock: RetiredLock, _ schedule: BlockSchedule = .always, isThere: Bool = false) -> FenceBlock {
+        var block = FenceBlock(name: "Old", sites: ["example.com"], schedule: schedule)
+        block.switchOn(at: now)
+        block.retiredLock = lock
+        block.isThere = isThere
+        return block
+    }
+
+    @Test func theyHoldUntilTheyEnd() {
+        let end = now.addingTimeInterval(30 * 86_400)
+        var state = FenceState(blocks: [block(RetiredLock(method: .duration, engagedUntil: end))], lock: .open)
+        #expect(state.hold(on: state.blocks[0], at: now) == Hold(end: .at(end), takesCode: false))
+        #expect(EnforcementPlan(state: state, grants: [], now: now).guardrails == Guardrail.defaults)
+        #expect(state.ownHold(at: now) == nil, "the new lock can still be set up")
+        state.lock.openedAt = now
+        #expect(state.isLocked(at: now), "the new code doesn't open it")
+        state.settle(at: end, seesPlaces: true)
+        #expect(state.blocks[0].retiredLock == nil && state.blocks[0].isOn)
+        #expect(Wakeup.plan(state: FenceState(blocks: [block(RetiredLock(method: .duration, engagedUntil: now.addingTimeInterval(3600)))], lock: .open), grants: [], now: now).contains { $0.name.hasPrefix("lock.") })
+    }
+
+    @Test func aCodeHoldsBeforeItsHours() {
+        let waiting = block(RetiredLock(method: .typing), .windows([hours(20, 22)]))
+        #expect(FenceState(lock: .open).hold(on: waiting, at: now) == Hold(takesCode: true))
+        var off = waiting
+        off.switchOff()
+        #expect(off.retiredLock == nil)
+    }
+
+    @Test func aPlaceHoldsWhileTheyreThere() {
+        let work = Place(name: "Work", latitude: 0, longitude: 0)
+        var there = block(RetiredLock(method: .place), .place(work), isThere: true)
+        #expect(FenceState().hold(on: there, at: now) == Hold(end: .leaving(work), takesCode: false), "stricter than the new lock's code")
+        there.isThere = false
+        there.settle(at: now)
+        #expect(there.retiredLock == nil)
+    }
+
+    @Test func theNewLockIsTheNearestThing() {
+        func lock(_ methods: RetiredLock.Method...) -> FenceLock { FenceLock(replacing: methods.map { RetiredLock(method: $0, duration: 3600, untilTime: TimeOfDay(hour: 20)) }) }
+        #expect(lock() == FenceLock())
+        #expect(lock(.none, .typing, .duration) == FenceLock())
+        #expect(lock(.place) == FenceLock(wayOut: .waiting))
+        #expect(lock(.none) == FenceLock(when: .byHand), "an update locks nothing that wasn't")
+        #expect(lock(.none, .untilTime) == FenceLock(when: .byHand, wayOut: .waiting, length: .untilTime, duration: 3600, untilTime: TimeOfDay(hour: 20)))
+    }
+}
+
 struct EnforcementTests {
-    private func on(_ block: FenceBlock, _ method: LockMethod = .none, at now: Date) -> FenceBlock {
+    private func on(_ block: FenceBlock, at now: Date) -> FenceBlock {
         var block = block
-        block.lock.method = method
         block.switchOn(at: now)
         return block
     }
@@ -152,10 +261,11 @@ struct EnforcementTests {
 
     @Test func guardrailsNeedALock() {
         let now = Date.now
-        let open = FenceState(blocks: [on(FenceBlock(name: "A", sites: ["example.com"]), at: now)])
+        let open = FenceState(blocks: [on(FenceBlock(name: "A", sites: ["example.com"]), at: now)], lock: .open)
         #expect(EnforcementPlan(state: open, grants: [], now: now).guardrails.isEmpty)
-        let locked = FenceState(blocks: [on(FenceBlock(name: "A", sites: ["example.com"]), .duration, at: now)])
-        #expect(EnforcementPlan(state: locked, grants: [], now: now).guardrails == Guardrail.defaults)
+        var locked = FenceState(lock: .open)
+        locked.lock.engagedUntil = locked.lock.deadline(from: now)
+        #expect(EnforcementPlan(state: locked, grants: [], now: now).guardrails == Guardrail.defaults, "with no block on")
         #expect(EnforcementPlan(state: locked, grants: [], now: now.addingTimeInterval(4 * 3600)).guardrails.isEmpty)
     }
 
@@ -180,22 +290,22 @@ struct EnforcementTests {
 
 struct SiteLimitTests {
     private let now = Date.now
-    private func on(_ name: String, _ count: Int, _ method: LockMethod, _ minutesAgo: Double) -> FenceBlock {
+    private func on(_ name: String, _ count: Int, isLocked: Bool = true, _ minutesAgo: Double) -> FenceBlock {
         var block = FenceBlock(name: name, sites: (0..<count).map { "\(name)\($0).com" })
-        block.lock.method = method
         block.switchOn(at: now.addingTimeInterval(-minutesAgo * 60))
+        if isLocked { block.retiredLock = RetiredLock(method: .typing) }
         return block
     }
 
     @Test func nothingPushesOutALockedBlock() {
-        let locked = on("locked", 30, .duration, 5), later = on("later", 50, .duration, 1), open = on("open", 50, .none, 60)
-        let sites = Set(EnforcementPlan(state: FenceState(blocks: [open, later, locked]), grants: [], now: now).typedSites)
+        let locked = on("locked", 30, 5), later = on("later", 50, 1), open = on("open", 50, isLocked: false, 60)
+        let sites = Set(EnforcementPlan(state: FenceState(blocks: [open, later, locked], lock: .open), grants: [], now: now).typedSites)
         #expect(sites.isSuperset(of: locked.sites) && sites.count == EnforcementPlan.limit)
         #expect(sites.isDisjoint(with: open.sites))
     }
 
     @Test func savingCantLoosenALock() {
-        let state = FenceState(blocks: [on("first", 25, .typing, 10), on("second", 20, .typing, 5)])
+        let state = FenceState(blocks: [on("first", 25, isLocked: false, 10), on("second", 20, isLocked: false, 5)])
         var grown = state
         grown.blocks[0].sites.append("one-more.com")
         #expect(!state.loosens(to: grown, at: now))
@@ -210,41 +320,61 @@ struct SiteLimitTests {
 
 struct PlaceTests {
     private let now = Date.now
-    private func atWork(_ method: LockMethod, isThere: Bool) -> FenceBlock {
-        var block = FenceBlock(name: "Work", sites: ["example.com"], schedule: .place(Place(name: "Work", latitude: 52.52, longitude: 13.405)))
-        block.lock.method = method
+    private let work = Place(name: "Work", latitude: 52.52, longitude: 13.405)
+    private func atWork(isThere: Bool) -> FenceBlock {
+        var block = FenceBlock(name: "Work", sites: ["example.com"], schedule: .place(work))
         block.switchOn(at: now)
         block.isThere = isThere
         return block
     }
 
-    @Test func onOnlyWhileThere() {
-        #expect(atWork(.place, isThere: true).isActive(at: now) && atWork(.place, isThere: true).isLocked(at: now))
-        #expect(!atWork(.place, isThere: false).isActive(at: now) && !atWork(.place, isThere: false).isLocked(at: now))
-        let plan = EnforcementPlan(state: FenceState(blocks: [atWork(.place, isThere: true)]), grants: [], now: now)
+    @Test func onAndLockedOnlyWhileThere() {
+        let there = atWork(isThere: true), away = atWork(isThere: false), state = FenceState(blocks: [there], lock: FenceLock(wayOut: .waiting))
+        #expect(there.isActive(at: now) && !away.isActive(at: now))
+        #expect(state.hold(on: there, at: now) == Hold(end: .leaving(work), takesCode: false) && state.hold(on: away, at: now) == nil)
+        let plan = EnforcementPlan(state: state, grants: [], now: now)
         #expect(plan.typedSites == ["example.com"] && plan.guardrails == Guardrail.defaults)
-        #expect(EnforcementPlan(state: FenceState(blocks: [atWork(.place, isThere: false)]), grants: [], now: now).guardrails.isEmpty)
+        #expect(EnforcementPlan(state: FenceState(blocks: [away]), grants: [], now: now).guardrails.isEmpty)
     }
 
     @Test func otherLocksHoldAway() {
-        #expect(atWork(.typing, isThere: false).isLocked(at: now))
-        #expect(atWork(.duration, isThere: false).isLocked(at: now))
+        #expect(FenceState(lock: FenceLock(when: .always)).hold(on: atWork(isThere: false), at: now) != nil)
+    }
+
+    @Test func hidingWhereYouAreCountsAsBeingThere() {
+        for lock in [FenceLock.open, FenceLock(), FenceLock(wayOut: .waiting), FenceLock(when: .always)] {
+            var state = FenceState(blocks: [atWork(isThere: false)], lock: lock)
+            state.settle(at: now, seesPlaces: true)
+            #expect(!state.blocks[0].isActive(at: now))
+            state.settle(at: now, seesPlaces: false)
+            #expect(state.blocks[0].isActive(at: now), "\(lock.when)")
+        }
+        var off = atWork(isThere: false)
+        off.switchOff()
+        var state = FenceState(blocks: [off])
+        state.settle(at: now, seesPlaces: false)
+        #expect(!state.blocks[0].isActive(at: now), "off is off")
+    }
+
+    @Test func timeAndPlaceTogether() {
+        let hours = ScheduleWindow(days: Set(Weekday.allCases), start: TimeOfDay(hour: 9), end: TimeOfDay(hour: 17))
+        func isOn(_ match: BlockSchedule.Match, _ hour: Int, isThere: Bool) -> Bool {
+            var block = atWork(isThere: isThere)
+            block.schedule = .following([hours], at: block.schedule.place, match: match)
+            return block.isActive(at: local(21, hour))
+        }
+        #expect(isOn(.both, 12, isThere: true) && !isOn(.both, 12, isThere: false) && !isOn(.both, 20, isThere: true))
+        #expect(isOn(.either, 12, isThere: false) && isOn(.either, 20, isThere: true) && !isOn(.either, 20, isThere: false))
+        var block = atWork(isThere: false)
+        block.schedule = .following([hours], at: block.schedule.place)
+        #expect(Wakeup.plan(state: FenceState(blocks: [block]), grants: [], now: now).contains { $0.name == "window.540.1020" })
     }
 
     @Test func thePlaceIsFrozenWhileLocked() {
-        let old = atWork(.place, isThere: true)
+        let old = atWork(isThere: true)
         var moved = old
         moved.schedule = .place(Place(name: "Work", latitude: 0, longitude: 0))
         #expect(FenceState(blocks: [old]).loosens(to: FenceState(blocks: [moved]), at: now))
-    }
-
-    @Test func placeLockNeedsAPlace() {
-        var block = FenceBlock(name: "A", sites: ["example.com"])
-        block.lock.method = .place
-        block.isThere = true
-        block.switchOn(at: now)
-        #expect(!block.isLocked(at: now))
-        #expect(!LockMethod.choices(atPlace: false).contains(.place))
     }
 
     @Test @MainActor func edgesAreNotGuessed() {
@@ -295,11 +425,18 @@ struct WakeupTests {
     @Test func neverMoreThanIOSAllows() {
         var block = FenceBlock(name: "Busy", sites: ["example.com"])
         block.schedule = .windows((0..<30).map { ScheduleWindow(start: TimeOfDay(minutes: $0 * 20), end: TimeOfDay(minutes: $0 * 20 + 15)) })
-        block.lock.method = .duration
         block.switchOn(at: .now)
-        let plan = Wakeup.plan(state: FenceState(blocks: [block]), grants: [], now: .now)
+        let plan = Wakeup.plan(state: FenceState(blocks: [block], lock: FenceLock(when: .byHand, engagedUntil: .now.addingTimeInterval(3600))), grants: [], now: .now)
         #expect(plan.count == Wakeup.limit)
-        #expect(plan.first?.name.hasPrefix("lock.") == true, "the lock's end is never the one dropped")
+        #expect(plan.first?.name.hasPrefix("locked.") == true, "the lock's end is never the one dropped")
+    }
+
+    @Test func theLockHasTimersOfItsOwn() {
+        func names(_ lock: FenceLock) -> [String] { Wakeup.plan(state: FenceState(lock: lock), grants: [], now: .now).map(\.name) }
+        #expect(names(FenceLock(when: .schedule, windows: [hours(20, 23)])) == ["window.1200.1380", "daily"])
+        #expect(names(FenceLock(when: .always)) == ["daily"])
+        #expect(names(FenceLock(when: .always, openedAt: .now)).first?.hasPrefix("opened.") == true, "it locks again with Fence closed")
+        #expect(names(FenceLock(windows: [hours(20, 23)])).isEmpty, "hours it doesn't use")
     }
 
     @Test func nothingOnNeedsNoTimers() {
@@ -311,8 +448,15 @@ struct SavingTests {
     @Test func stateSurvivesARoundTrip() throws {
         var block = FenceBlock(name: "Night", tint: .teal, sites: ["example.com"], schedule: .windows([ScheduleWindow()]))
         block.switchOn(at: .now)
-        let state = FenceState(blocks: [block], guardrails: [.keepApps, .purchases])
+        let state = FenceState(blocks: [block], guardrails: [.keepApps, .purchases], lock: FenceLock(when: .schedule, wayOut: .waiting, windows: [hours(20, 23)], openedAt: Date(timeIntervalSinceReferenceDate: 1000)))
         #expect(try JSONDecoder().decode(FenceState.self, from: JSONEncoder().encode(state)) == state)
+        block.schedule = .following([ScheduleWindow()], at: Place(name: "Work", latitude: 52, longitude: 13), match: .either)
+        let both = FenceState(blocks: [block])
+        #expect(try JSONDecoder().decode(FenceState.self, from: JSONEncoder().encode(both)) == both)
+    }
+
+    @Test func oldSavesKeepWhatTheyHeld() throws {
+        #expect(try decode(#"{"guardrails":["keepApps","noNewApps","clock"],"blocks":[]}"#).guardrails == [.keepApps, .noNewApps, .clock])
     }
 
     private func decode(_ json: String) throws -> FenceState { try JSONDecoder().decode(FenceState.self, from: Data(json.utf8)) }
@@ -323,7 +467,8 @@ struct SavingTests {
         "lists":["social","gone"],"schedule":{"always":{}},"lock":{"method":"typing","codeLength":100,"duration":14400,"untilTime":{"minutes":1080}}}]}
         """)
         #expect(state.guardrails == [.keepApps])
-        #expect(state.isLocked(at: .now))
+        #expect(state.isLocked(at: .now) && state.lock == FenceLock())
+        #expect(state.blocks[0].retiredLock?.method == .typing)
         #expect(state.blocks[0].sites == ["example.com"] + RetiredList.social.sites)
         #expect(try JSONDecoder().decode(FenceState.self, from: JSONEncoder().encode(state)) == state)
     }
@@ -333,6 +478,23 @@ struct SavingTests {
         {"blocks":[{"id":"6F1D7C0E-0E5B-4C61-9C8D-0A8F6C1B2D3E","isOn":true,"sites":["example.com"],"schedule":{"moonPhase":{}},"lock":{"method":"riddle"}}]}
         """)
         #expect(state.blocks[0].schedule == .always && state.isLocked(at: .now) && state.guardrails == Guardrail.defaults)
+        for lock in [#"{"when":"moon"}"#, #"{"when":"schedule","windows":[]}"#, "7"] {
+            let locked = try decode(#"{"blocks":[],"lock":\#(lock)}"#).lock
+            #expect(locked.when == .always && locked.hold(at: .now)?.takesCode == true, "\(lock)")
+        }
+    }
+
+    @Test func oldTimedLocksOutliveTheUpdate() throws {
+        let end = Date(timeIntervalSinceReferenceDate: Date.now.timeIntervalSinceReferenceDate.rounded() + 7200)
+        var state = try decode("""
+        {"blocks":[{"id":"6F1D7C0E-0E5B-4C61-9C8D-0A8F6C1B2D3E","name":"Old","isOn":true,"sites":["example.com"],"schedule":{"always":{}},
+        "lock":{"method":"duration","duration":14400,"untilTime":{"minutes":1080},"engagedUntil":\(end.timeIntervalSinceReferenceDate)}}]}
+        """)
+        #expect(state.lock.when == .byHand && state.lock.wayOut == .waiting)
+        #expect(state.hold(at: .now) == Hold(end: .at(end), takesCode: false))
+        state.settle(at: .now, seesPlaces: true)
+        let again = try JSONDecoder().decode(FenceState.self, from: JSONEncoder().encode(state))
+        #expect(again == state && again.isLocked(at: .now), "and the next save")
     }
 
     @Test @MainActor func answersReadAsASet() {
@@ -380,57 +542,100 @@ struct SavingTests {
 struct WordsTests {
     private let now = local(21, 12)
     private let work = BlockSchedule.place(Place(name: "Work", latitude: 52, longitude: 13))
+    private let coded = FenceLock(), strict = FenceLock(wayOut: .waiting)
 
-    private func block(_ lock: LockMethod = .none, _ schedule: BlockSchedule = .always, name: String = "Test") -> FenceBlock {
+    private func block(_ schedule: BlockSchedule = .always, name: String = "Test") -> FenceBlock {
         var block = FenceBlock(name: name, sites: ["example.com"], schedule: schedule)
-        block.lock.method = lock
         block.switchOn(at: now)
         return block
     }
+    private func summary(_ block: FenceBlock, _ lock: FenceLock = .open, hasAccess: Bool = true, seesPlaces: Bool = true) -> BlockSummary {
+        FenceState(blocks: [block], lock: lock).summary(block, at: now, hasAccess: hasAccess, seesPlaces: seesPlaces)
+    }
     private func office(_ end: Int) -> BlockSchedule { .windows([ScheduleWindow(days: Set(Weekday.allCases), start: TimeOfDay(hour: 9), end: TimeOfDay(hour: end))]) }
-    private func words(_ blocks: [FenceBlock], hasAccess: Bool = true) -> StatusWords { StatusWords(state: FenceState(blocks: blocks), hasAccess: hasAccess, at: now) }
+    private func words(_ blocks: [FenceBlock], _ lock: FenceLock = .open, hasAccess: Bool = true) -> StatusWords { StatusWords(state: FenceState(blocks: blocks, lock: lock), hasAccess: hasAccess, at: now) }
 
     @Test func neverSaysOnWhenItIsnt() {
-        #expect(block().summary(at: now, hasAccess: false) == BlockSummary(text: "Waiting for Screen Time access", kind: .stuck))
-        #expect(block(.typing).summary(at: now, hasAccess: false).kind == .stuck)
-        #expect(block(.none, work).summary(at: now, seesPlaces: false) == BlockSummary(text: "Can’t see where you are", kind: .stuck))
-        #expect(block().summary(at: now) == BlockSummary(text: "On", kind: .on))
+        #expect(summary(block(), hasAccess: false) == BlockSummary(text: "Waiting for Screen Time access", kind: .stuck))
+        #expect(summary(block(), coded, hasAccess: false).kind == .stuck)
+        #expect(summary(block()) == BlockSummary(text: "On", kind: .on))
+        #expect(summary(block(), coded) == BlockSummary(text: "Locked with a code", kind: .locked))
+        #expect(summary(block(office(17)), coded).besideLock == "Until \(FenceBlock.clock(local(21, 17), from: now))")
         var off = block(); off.switchOff()
-        #expect(off.summary(at: now, hasAccess: false) == BlockSummary(text: "Off", kind: .off))
+        #expect(summary(off, coded, hasAccess: false) == BlockSummary(text: "Off", kind: .off))
     }
 
     @Test func placesSayWhatEndsThem() {
-        var there = block(.place, work); there.isThere = true
-        #expect(there.summary(at: now).text == "Locked until you leave Work")
-        #expect(there.summary(at: now, seesPlaces: false) == BlockSummary(text: "Locked until Fence can see where you are", kind: .locked))
-        there.lock.method = .none
-        #expect(there.summary(at: now).text == "On while you’re at Work")
+        var there = block(work); there.isThere = true
+        #expect(summary(there, strict).text == "Locked until you leave Work")
+        #expect(summary(there, strict, seesPlaces: false) == BlockSummary(text: "Locked until Fence can see where you are", kind: .locked))
+        #expect(summary(there).text == "On while you’re at Work")
+        #expect(summary(there, seesPlaces: false) == BlockSummary(text: "On until Fence can see where you are", kind: .on))
         there.isThere = false
-        #expect(there.summary(at: now) == BlockSummary(text: "Starts at Work", kind: .off))
+        #expect(summary(there, strict) == BlockSummary(text: "Starts at Work", kind: .off))
+    }
+
+    @Test func timeAndPlaceSayWhatTheyWaitFor() {
+        let three = FenceBlock.clock(local(21, 15), from: now), five = FenceBlock.clock(local(21, 17), from: now)
+        func text(_ start: Int, _ match: BlockSchedule.Match, isThere: Bool) -> String {
+            let hours = ScheduleWindow(days: Set(Weekday.allCases), start: TimeOfDay(hour: start), end: TimeOfDay(hour: 17))
+            var made = block(.following([hours], at: work.place, match: match))
+            made.isThere = isThere
+            return made.status(at: now)
+        }
+        #expect(text(9, .both, isThere: true) == "On until \(five)")
+        #expect(text(9, .both, isThere: false) == "Starts at Work")
+        #expect(text(15, .both, isThere: false) == "Starts \(three) at Work")
+        #expect(text(9, .either, isThere: false) == "On until \(five)")
+        #expect(text(9, .either, isThere: true) == "On", "leaving doesn't end it, and neither does five o'clock")
+        #expect(text(15, .either, isThere: true) == "On while you’re at Work")
+        #expect(text(15, .either, isThere: false) == "Starts \(three) or at Work")
     }
 
     @Test func heldUntilNamesWhatReallyEndsIt() {
-        let time = FenceBlock.clock(now.addingTimeInterval(4 * 3600), from: now)
-        #expect(FenceState(blocks: [block(.duration)]).heldUntil(at: now) == "Until \(time).")
-        #expect(FenceState(blocks: [block(.typing)]).heldUntil(at: now) == "Until you type the code.")
-        var there = block(.place, work); there.isThere = true
-        #expect(FenceState(blocks: [there]).heldUntil(at: now) == "Until you leave.")
-        #expect(FenceState(blocks: [there]).heldUntil(at: now, seesPlaces: false) == "Until Fence can see where you are.")
-        #expect(FenceState(blocks: [there, block(.typing)]).heldUntil(at: now) == "Until nothing is locked.")
-        #expect(FenceState(blocks: [block(.duration), block(.typing)]).heldUntil(at: now) == "Until nothing is locked.")
+        func held(_ lock: FenceLock, _ blocks: FenceBlock..., seesPlaces: Bool = true) -> String { FenceState(blocks: blocks, lock: lock).heldUntil(at: now, seesPlaces: seesPlaces) }
+        #expect(held(FenceLock(when: .byHand, engagedUntil: local(21, 16)), block()) == "Until \(FenceBlock.clock(local(21, 16), from: now)).")
+        #expect(held(coded, block()) == "Until you type the code.")
+        #expect(held(coded, block(office(17))) == "Until \(FenceBlock.clock(local(21, 17), from: now)).")
+        var there = block(work); there.isThere = true
+        #expect(held(strict, there) == "Until you leave.")
+        #expect(held(strict, there, seesPlaces: false) == "Until Fence can see where you are.")
+        #expect(held(strict, there, block()) == "Until nothing is locked.")
+        #expect(held(coded, block(), block(office(17))) == "Until you type the code.")
+    }
+
+    @Test func whatElseItHolds() {
+        #expect(Guardrail.defaults.summary == "No deleting, no App Store, no clock changes")
+        #expect(Set<Guardrail>([.purchases]).summary == "No purchases" && Set<Guardrail>().summary == "Nothing else")
+    }
+
+    @Test func protectionSaysWhenItLocks() {
+        func line(_ lock: FenceLock) -> String { FenceState(lock: lock).protectionWords(at: now).line }
+        #expect(line(coded) == "Locks when a block starts.")
+        #expect(line(.open) == "Lock it when you’re ready.")
+        #expect(line(FenceLock(when: .schedule, windows: [hours(20, 23)])) == "Locks at \(FenceBlock.clock(local(21, 20), from: now)).")
+        #expect(line(FenceLock(when: .schedule, windows: [hours(9, 10)])) == "Locks \(FenceBlock.clock(local(22, 9), from: now)).")
+        #expect(FenceState(lock: FenceLock(when: .always)).protectionWords(at: now) == ("Locked", "Until you type the code."))
     }
 
     @Test func widgetNeverPromisesAnEndThatIsntOne() {
         let five = FenceBlock.clock(local(21, 17), from: now)
-        #expect(words([block(.none, office(17))]).detail == "Until \(five)")
-        #expect(words([block(.none, office(17)), block()]).detail == "On", "one of them has no end")
-        #expect(words([block(.duration)]).detail.hasPrefix("Locked until"), "it stays on after the lock")
-        #expect(words([block(.typing)]).detail == "Locked")
+        #expect(words([block(office(17))]).detail == "Until \(five)")
+        #expect(words([block(office(17)), block()]).detail == "On", "one of them has no end")
+        #expect(words([block()], FenceLock(when: .byHand, engagedUntil: local(21, 16))).detail.hasPrefix("Locked until"), "it stays on after the lock")
+        #expect(words([block()], coded).detail == "Locked")
+        #expect(words([], FenceLock(when: .always)).symbol == "lock.fill", "locked with nothing on")
         #expect(words([block()]).symbol != "lock.fill", "on isn't locked")
         #expect(words([block(name: "Feeds")]).title == "Feeds")
         #expect(words([block()], hasAccess: false).title == "Fence needs you")
         #expect(words([], hasAccess: false).title == "All quiet")
         #expect(StatusWords(state: nil, hasAccess: true, at: now).title == "Fence")
+    }
+
+    @Test func widgetTurnsWithTheLock() {
+        let lock = FenceLock(when: .schedule, windows: [hours(20, 23)])
+        #expect(FenceState(blocks: [block()], lock: lock).moments(from: now, to: local(22, 12)) == [now, local(21, 20), local(21, 23)])
+        #expect(FenceState(blocks: [block(office(17))], lock: lock).moments(from: now, to: local(22, 8)) == [now, local(21, 17), local(21, 20), local(21, 23)])
     }
 
     @Test func allowOnlySaysWhatsOpenAndWhatIsnt() {
@@ -478,17 +683,17 @@ struct AppLimitTests {
     private func tokens<T: Decodable & Hashable>(_ range: Range<Int>) -> Set<T> {
         Set(range.map { try! JSONDecoder().decode(T.self, from: Data(#"{"data":"\#(Data("token \($0)".utf8).base64EncodedString())"}"#.utf8)) })
     }
-    private func on(_ apps: Range<Int>, _ method: LockMethod, _ minutesAgo: Double, mode: FenceBlock.Mode = .block) -> FenceBlock {
+    private func on(_ apps: Range<Int>, isLocked: Bool = false, _ minutesAgo: Double, mode: FenceBlock.Mode = .block) -> FenceBlock {
         var block = FenceBlock(name: "Apps", mode: mode)
         block.selection.applicationTokens = tokens(apps)
-        block.lock.method = method
         block.switchOn(at: now.addingTimeInterval(-minutesAgo * 60))
+        if isLocked { block.retiredLock = RetiredLock(method: .typing) }
         return block
     }
 
     @Test func neverAsksForMoreThanIOSTakes() {
-        let locked = on(0..<30, .duration, 5), open = on(30..<80, .none, 60)
-        let state = FenceState(blocks: [open, locked])
+        let locked = on(0..<30, isLocked: true, 5), open = on(30..<80, 60)
+        let state = FenceState(blocks: [open, locked], lock: .open)
         let plan = EnforcementPlan(state: state, grants: [], now: now)
         #expect(plan.apps.count == EnforcementPlan.limit)
         #expect(plan.apps.isSuperset(of: locked.selection.applicationTokens))
@@ -497,13 +702,13 @@ struct AppLimitTests {
     }
 
     @Test func anAppInTwoBlocksCountsOnce() {
-        let state = FenceState(blocks: [on(0..<40, .none, 5), on(10..<50, .none, 1)])
+        let state = FenceState(blocks: [on(0..<40, 5), on(10..<50, 1)])
         #expect(EnforcementPlan(state: state, grants: [], now: now).apps.count == 50)
         #expect(state.leftOut(at: now).apps == 0)
     }
 
     @Test func growingOneLockCantOpenAnother() {
-        let first = on(0..<30, .typing, 9), second = on(30..<48, .typing, 5)
+        let first = on(0..<30, 9), second = on(30..<48, 5)
         let state = FenceState(blocks: [first, second])
         var next = state
         next.blocks[0].selection.applicationTokens.formUnion(tokens(100..<102))
@@ -513,21 +718,21 @@ struct AppLimitTests {
     }
 
     @Test func allowOnlyBlocksAgreeOnWhatsOpen() {
-        let both = EnforcementPlan(state: FenceState(blocks: [on(0..<6, .none, 1, mode: .allowOnly), on(4..<9, .none, 2, mode: .allowOnly)]), grants: [], now: now)
+        let both = EnforcementPlan(state: FenceState(blocks: [on(0..<6, 1, mode: .allowOnly), on(4..<9, 2, mode: .allowOnly)]), grants: [], now: now)
         #expect(both.shields.allSatisfy { $0.openApps == tokens(4..<6) })
-        let many = EnforcementPlan(state: FenceState(blocks: [on(0..<70, .none, 1, mode: .allowOnly)]), grants: [], now: now)
+        let many = EnforcementPlan(state: FenceState(blocks: [on(0..<70, 1, mode: .allowOnly)]), grants: [], now: now)
         #expect(many.shields[0].openApps.count == EnforcementPlan.limit)
     }
 
     @Test func aBlockSaysWhenItsTooMuch() {
-        #expect(on(0..<50, .none, 0).tooMuch == nil)
-        #expect(on(0..<51, .none, 0).tooMuch?.contains("51") == true)
+        #expect(on(0..<50, 0).tooMuch == nil)
+        #expect(on(0..<51, 0).tooMuch?.contains("51") == true)
     }
 
     @Test func sitesAloneLeaveAppsOpen() {
         #expect(FenceBlock(sites: ["instagram.com"]).blocksOnlySites)
         #expect(!FenceBlock().blocksOnlySites)
-        var block = on(0..<1, .none, 0)
+        var block = on(0..<1, 0)
         block.sites = ["instagram.com"]
         #expect(!block.blocksOnlySites)
     }
@@ -602,15 +807,89 @@ struct ScreenTimeQueueTests {
     }
 
     @Test func lockSaysWhatEndsIt() {
-        let now = Date.now
-        var block = FenceBlock(name: "Work", sites: ["a.com"])
-        block.lock.method = .typing
-        block.switchOn(at: now)
-        #expect(block.lockWords(at: now).line == "Until you type the code")
-        block.lock.method = .place
-        block.schedule = .place(Place(name: "Home", latitude: 0, longitude: 0))
-        #expect(!block.lockWords(at: now).isShut, "not there yet")
-        block.isThere = true
-        #expect(block.lockWords(at: now) == LockWords(name: "Work", line: "Until you leave Home"))
+        let now = local(21, 12)
+        func words(_ schedule: BlockSchedule, isThere: Bool = false) -> LockWords {
+            var block = FenceBlock(name: "Work", sites: ["a.com"], schedule: schedule)
+            block.switchOn(at: now)
+            block.isThere = isThere
+            return LockWords(hold: FenceState().hold(on: block, at: now), block: block, at: now)
+        }
+        let home = Place(name: "Home", latitude: 0, longitude: 0), nine = FenceBlock.clock(local(22, 9), from: now)
+        #expect(words(.always) == LockWords("Locked until you type the code"))
+        #expect(words(.windows([hours(9, 17)])).text == "Locked until \(FenceBlock.clock(local(21, 17), from: now))")
+        #expect(words(.windows([hours(9, 11)])) == LockWords("It locks \(nine)", symbol: "clock.fill"))
+        #expect(words(.place(home)) == LockWords("It locks when you get to Home", symbol: "location.fill"))
+        #expect(words(.place(home), isThere: true).text == "Locked until you leave Home")
+        #expect(words(.timeAndPlace([hours(9, 11)], home, .both)).text == "It locks at Home from \(nine)")
+        #expect(words(.timeAndPlace([hours(9, 11)], home, .either)).text == "It locks \(nine) or at Home")
+    }
+}
+
+// MARK: - The calendar
+
+struct WeekPlanTests {
+    private let week = Weekday.ordered
+    private func same(_ a: [ScheduleWindow], _ b: [ScheduleWindow]) -> Bool {
+        func key(_ windows: [ScheduleWindow]) -> Set<String> { Set(windows.map { "\($0.days.map(\.rawValue).sorted()) \($0.start.minutes) \($0.end.minutes)" }) }
+        return a.count == b.count && key(a) == key(b)
+    }
+    private func column(_ day: Weekday) -> Int { week.firstIndex(of: day)! }
+
+    @Test func whatIsntTouchedStaysAsItWas() {
+        let odd = ScheduleWindow(days: Weekday.weekdays, start: TimeOfDay(hour: 9, minute: 10), end: TimeOfDay(hour: 17, minute: 25))
+        for windows in [[odd], [hours(22, 6)], [hours(22, 6, [.friday])], [hours(0, 24, Weekday.weekend)], [odd, hours(20, 24)], [hours(23, 24), hours(1, 2)]] {
+            #expect(WeekPlan.tidied(windows) == windows.sorted { ($0.start, $0.end) < ($1.start, $1.end) }, "\(windows)")
+        }
+    }
+
+    @Test func sameHoursShareAWindow() {
+        #expect(same(WeekPlan.tidied([hours(9, 17, [.monday]), hours(9, 17, [.wednesday])]), [hours(9, 17, [.monday, .wednesday])]))
+        #expect(same(WeekPlan.tidied([hours(9, 12, [.monday]), hours(12, 17, [.monday])]), [hours(9, 17, [.monday])]), "touching is one")
+        #expect(same(WeekPlan.tidied([hours(9, 17, [.monday, .tuesday]), hours(8, 10, [.monday])]), [hours(8, 17, [.monday]), hours(9, 17, [.tuesday])]))
+    }
+
+    @Test func anEveningAndTheMorningAfterAreOneNight() {
+        #expect(same(WeekPlan.tidied([hours(22, 24, [.friday]), hours(0, 6, [.saturday])]), [hours(22, 6, [.friday])]))
+        #expect(same(WeekPlan.tidied([hours(22, 24, [.friday]), hours(0, 6, [.sunday])]), [hours(22, 24, [.friday]), hours(0, 6, [.sunday])]))
+        let long = [hours(20, 24, [.monday]), hours(0, 21, [.tuesday])]
+        #expect(same(WeekPlan.tidied(long), long), "a night can't be longer than a day")
+    }
+
+    @Test func aNightIsTwoBars() {
+        let bars = WeekPlan.bars(of: hours(22, 6, [week[6]]))
+        #expect(bars == [WeekPlan.Bar(column: 6, start: 1320, end: 1440, hasEnd: false), WeekPlan.Bar(column: 0, start: 0, end: 360, hasStart: false)], "the last night runs into the first morning")
+        #expect(WeekPlan.window(in: [hours(22, 6, [.friday])], column: column(.saturday), minute: 60) != nil)
+        #expect(WeekPlan.window(in: [hours(22, 6, [.friday])], column: column(.friday), minute: 60) == nil)
+    }
+
+    @Test func drawingSnapsToHalfHours() {
+        let drawn = WeekPlan.painted(from: (4, 545), to: (2, 710))
+        #expect(drawn.days == Set(week[2...4]) && drawn.start.minutes == 540 && drawn.end.minutes == 720)
+        let last = WeekPlan.painted(from: (0, 1439), to: (0, 1439))
+        #expect(last.start.minutes == 1410 && last.end.minutes == 1440 && last.isValid)
+    }
+
+    @Test func movingKeepsTheLengthAndTheWeek() {
+        let odd = ScheduleWindow(days: [week[1], week[3]], start: TimeOfDay(hour: 9, minute: 10), end: TimeOfDay(hour: 10, minute: 25))
+        let moved = WeekPlan.moved(odd, columns: 9, minutes: 60)
+        #expect(moved.days == [week[4], week[6]] && moved.start == TimeOfDay(hour: 10, minute: 10) && moved.lengthInMinutes == 75)
+        let night = WeekPlan.moved(hours(20, 23, [.monday]), columns: 0, minutes: 120)
+        #expect(night.isOvernight && night.end == TimeOfDay(hour: 1) && night.lengthInMinutes == 180)
+        #expect(WeekPlan.moved(hours(9, 17), columns: 0, minutes: -9999).start.minutes == 0)
+        #expect(WeekPlan.moved(hours(0, 24), columns: 0, minutes: 90).lengthInMinutes == 1440)
+    }
+
+    @Test func pullingAnEdgeNeverCrossesTheOther() {
+        for window in [hours(9, 17), hours(22, 6), hours(0, 24), hours(22, 24), ScheduleWindow(start: TimeOfDay(hour: 23, minute: 45), end: TimeOfDay(hour: 24))] {
+            for minute in stride(from: -300, through: 1800, by: 25) {
+                #expect(WeekPlan.resized(window, .start, to: minute).isValid && WeekPlan.resized(window, .end, to: minute).isValid, "\(window.timesSummary) \(minute)")
+            }
+        }
+        #expect(WeekPlan.resized(hours(9, 17), .end, to: 1112).end.minutes == 1110)
+    }
+
+    @Test func allDaySaysSo() {
+        #expect(hours(0, 24, Weekday.weekend).timesSummary == "all day")
+        #expect([hours(0, 24, Weekday.weekend), hours(9, 10)].summary == "Weekends, all day and 1 more")
     }
 }

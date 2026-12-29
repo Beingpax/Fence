@@ -34,7 +34,9 @@ struct TodayView: View {
         if model.isUp { return model.active.count == 1 ? "\(model.active[0].name) has your back." : "\(model.active.count) blocks have your back." }
         if let blind = model.blind { return "\(blind.name) is waiting for Location." }
         if let next = model.upNext { return "\(next.block.name) starts \(FenceBlock.clock(next.start, from: model.now))." }
-        if let waiting = model.state.blocks.first(where: { $0.isOn && $0.schedule.place != nil }), let place = waiting.schedule.place { return "\(waiting.name) starts when you get to \(place.title)." }
+        for block in model.state.blocks where block.schedule.place != nil {
+            if let when = block.startsWhen(from: model.now) { return "\(block.name) starts \(when)." }
+        }
         return "Nothing is blocked."
     }
 
@@ -106,7 +108,7 @@ private struct CrowdedCard: View {
     private func card(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             CardTitle(title)
-            Text(text).font(.subheadline).foregroundStyle(.secondary)
+            Text(text).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .card()
     }
@@ -119,9 +121,8 @@ private struct BlindCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle("Fence can’t see where you are")
-            Text(block.lock.method == .place ? "\(block.name) stays locked until it can. It needs Location set to Always, with Precise Location on."
-                 : "\(block.name) can’t follow you to \(block.schedule.place?.title ?? "its place"). It needs Location set to Always, with Precise Location on.")
-                .font(.subheadline).foregroundStyle(.secondary)
+            Text("\(block.name) \(until) until it can. It needs Location set to Always, with Precise Location on.")
+                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if PlaceWatcher.shared.canAsk {
                 BigButton(title: "Continue", leadsOn: true) { Task { await PlaceWatcher.shared.ask() } }
             } else {
@@ -129,6 +130,12 @@ private struct BlindCard: View {
             }
         }
         .card()
+    }
+
+    private var until: String {
+        if model.hold(on: block) != nil { return "stays locked" }
+        if case .timeAndPlace(_, _, .both) = block.schedule { return "is on for all its hours" }
+        return "stays on"
     }
 }
 
@@ -140,7 +147,7 @@ struct PermissionCard: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle("Turn on Fence")
             Text(problem ?? "Fence can’t block anything without Screen Time access.")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             BigButton(title: "Continue", leadsOn: true) {
                 Task {
                     do { try await model.requestAuthorization(); problem = nil } catch { problem = error.permissionAdvice }
